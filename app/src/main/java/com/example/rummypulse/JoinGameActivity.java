@@ -146,6 +146,8 @@ public class JoinGameActivity extends AppCompatActivity {
     private static final long MAX_GAME_COMPLETION_DELAY_MS = 10000; // Maximum 10 seconds delay
     /** Every game is ten rounds; the round indicator draws one segment per round. */
     private static final int TOTAL_ROUNDS = 10;
+    /** Must match {@code android:maxLength} on {@code edit_dialog_score}. */
+    private static final int MAX_ROUND_SCORE = 999;
     private static final String ROUND_DRAFT_PREFERENCES = "round_score_drafts";
     private static final String PENDING_ROUND_PREFERENCES = "pending_round_scores";
     
@@ -4612,7 +4614,9 @@ public class JoinGameActivity extends AppCompatActivity {
         final String displayedPlayerId = player.getPlayerId();
 
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_enter_round_score, null, false);
+        View roundBanner = dialogView.findViewById(R.id.layout_dialog_round_banner);
         TextView titleView = dialogView.findViewById(R.id.text_dialog_round_title);
+        TextView roundNumberView = dialogView.findViewById(R.id.text_dialog_round_number);
         TextView subtitleView = dialogView.findViewById(R.id.text_dialog_round_subtitle);
         View avatarView = dialogView.findViewById(R.id.text_dialog_player_avatar);
         TextView nameView = dialogView.findViewById(R.id.text_dialog_player_name);
@@ -4624,7 +4628,11 @@ public class JoinGameActivity extends AppCompatActivity {
         MaterialButton btnBack = dialogView.findViewById(R.id.btn_dialog_back);
         MaterialButton btnConfirm = dialogView.findViewById(R.id.btn_dialog_confirm);
 
-        titleView.setText(getString(correctionMode
+        titleView.setText(correctionMode
+                ? R.string.dialog_correct_round_score_round_label
+                : R.string.dialog_enter_round_score_round_label);
+        roundNumberView.setText(String.valueOf(round1Based));
+        roundBanner.setContentDescription(getString(correctionMode
                 ? R.string.dialog_correct_round_score_title
                 : R.string.dialog_enter_round_score_title, round1Based));
         subtitleView.setText(getString(correctionMode
@@ -4646,7 +4654,7 @@ public class JoinGameActivity extends AppCompatActivity {
                         : R.string.dialog_enter_round_score_done)));
 
         int draftScore = activeRoundScoreDraft.getScore(playerIndex);
-        if (draftScore >= 0) {
+        if (draftScore >= 0 && draftScore <= MAX_ROUND_SCORE) {
             scoreEdit.setText(String.valueOf(draftScore));
         } else {
             scoreEdit.setText("");
@@ -4690,7 +4698,7 @@ public class JoinGameActivity extends AppCompatActivity {
                     layoutScore.setError(getString(R.string.dialog_enter_round_score_invalid));
                     return;
                 }
-                if (value < 0) {
+                if (value < 0 || value > MAX_ROUND_SCORE) {
                     layoutScore.setError(getString(R.string.dialog_enter_round_score_invalid));
                     return;
                 }
@@ -4731,7 +4739,7 @@ public class JoinGameActivity extends AppCompatActivity {
                 layoutScore.setError(getString(R.string.dialog_enter_round_score_invalid));
                 return;
             }
-            if (value < 0) {
+            if (value < 0 || value > MAX_ROUND_SCORE) {
                 layoutScore.setError(getString(R.string.dialog_enter_round_score_invalid));
                 return;
             }
