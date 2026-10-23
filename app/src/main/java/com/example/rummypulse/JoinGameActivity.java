@@ -4882,9 +4882,22 @@ public class JoinGameActivity extends AppCompatActivity {
                     });
         });
 
-        dialog.show();
+        scoreEdit.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                btnConfirm.performClick();
+                return true;
+            }
+            return false;
+        });
 
         Window window = dialog.getWindow();
+        if (window != null) {
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                    | WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+        }
+
+        dialog.show();
+
         if (window != null) {
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
             android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
