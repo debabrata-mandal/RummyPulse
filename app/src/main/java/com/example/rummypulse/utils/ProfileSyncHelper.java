@@ -1,10 +1,13 @@
 package com.example.rummypulse.utils;
 
+import android.net.Uri;
+
 import androidx.annotation.Nullable;
 
 import com.example.rummypulse.data.AppUserRepository;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.auth.UserProfileChangeRequest;
 
 /** Synchronizes Firebase Auth identity data and explicit provider profile responses. */
 public final class ProfileSyncHelper {
@@ -52,20 +55,57 @@ public final class ProfileSyncHelper {
                     callback);
             return;
         }
+        String uid = user.getUid();
         user.reload().addOnCompleteListener(task -> {
-            FirebaseUser freshUser = FirebaseAuth.getInstance().getCurrentUser();
-            if (freshUser == null) {
-                if (callback != null) {
-                    callback.onFailure(new IllegalStateException("Signed-in user missing after reload"));
-                }
+            if (!task.isSuccessful()) {
+                reportFailure(callback, task.getException());
                 return;
             }
-            new AppUserRepository().createOrUpdateUser(
-                    freshUser,
-                    provider,
-                    overrides,
-                    forceProfileVersionRefresh,
-                    callback);
+            FirebaseUser freshUser = currentUser(uid, callback);
+            if (freshUser == null) return;
+            String photoUrl = overrides.photoUrl == null ? "" : overrides.photoUrl.trim();
+            Uri existingPhoto = freshUser.getPhotoUrl();
+            if (!photoUrl.isEmpty() && !photoUrl.equals(existingPhoto == null ? null : existingPhoto.toString())) {
+                UserProfileChangeRequest request = new UserProfileChangeRequest.Builder().setPhotoUri(Uri.parse(photoUrl)).build();
+                freshUser.updateProfile(request).addOnCompleteListener(updateTask -> {
+                    if (!updateTask.isSuccessful()) {
+                        reportFailure(callback, updateTask.getException());
+                        return;
+                    }
+                    refreshTokenAndSync(uid, provider, overrides, forceProfileVersionRefresh, callback);
+                });
+            } else {
+                refreshTokenAndSync(uid, provider, overrides, forceProfileVersionRefresh, callback);
+            }
         });
+    }
+
+    private static void refreshTokenAndSync(String uid, String provider, AppUserRepository.ProfileOverrides overrides, boolean forceProfileVersionRefresh, @Nullable AppUserRepository.AppUserCallback callback) {
+        FirebaseUser user = currentUser(uid, callback);
+        if (user == null) return;
+        // Even an unchanged Auth photo can have a stale picture claim in the cached token.
+        user.getIdToken(true).addOnCompleteListener(task -> {
+            if (!task.isSuccessful()) {
+                reportFailure(callback, task.getException());
+                return;
+            }
+            FirebaseUser freshUser = currentUser(uid, callback);
+            if (freshUser == null) return;
+            new AppUserRepository().createOrUpdateUser(freshUser, provider, overrides, forceProfileVersionRefresh, callback);
+        });
+    }
+
+    @Nullable
+    private static FirebaseUser currentUser(String uid, @Nullable AppUserRepository.AppUserCallback callback) {
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        if (user == null || !uid.equals(user.getUid())) {
+            reportFailure(callback, new IllegalStateException("Signed-in user changed during profile refresh"));
+            return null;
+        }
+        return user;
+    }
+
+    private static void reportFailure(@Nullable AppUserRepository.AppUserCallback callback, @Nullable Exception error) {
+        if (callback != null) callback.onFailure(error != null ? error : new IllegalStateException("Profile refresh failed"));
     }
 }
