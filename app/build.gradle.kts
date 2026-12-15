@@ -110,7 +110,7 @@ dependencies {
     annotationProcessor("androidx.room:room-compiler:2.8.4")
     implementation(libs.work.runtime)
     // WorkManager's Java API exposes ListenableFuture; declare its existing Guava runtime directly.
-    implementation("com.google.guava:guava:32.1.3-android")
+    implementation("com.google.guava:guava:33.8.0-android")
     implementation(libs.gson)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     testImplementation(libs.junit)
@@ -127,7 +127,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.4")
     
     // Firebase dependencies
-    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-auth")
     implementation("com.google.firebase:firebase-config")
