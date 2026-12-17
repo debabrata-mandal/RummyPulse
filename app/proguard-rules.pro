@@ -39,6 +39,14 @@
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
 
+# WorkManager instantiates input mergers and workers reflectively. Its bundled consumer rule keeps
+# InputMerger subclasses without their constructors, which R8 (AGP 9+) then strips, failing every
+# enqueued job with "Could not create Input Merger" and leaving operations stuck in pending sync.
+-keep class * extends androidx.work.InputMerger { public <init>(); }
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
 # Keep all model classes
 -keep class com.example.rummypulse.data.** { *; }
 -keep class com.example.rummypulse.ui.home.GameItem { *; }

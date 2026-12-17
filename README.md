@@ -222,7 +222,7 @@ app/src/main/java/com/example/rummypulse/
 | State | MVVM, ViewModel, LiveData |
 | Backend | Firebase Authentication, Firestore, Remote Config, Cloud Functions |
 | Navigation | Navigation Component and navigation drawer |
-| Build | Gradle Kotlin DSL, Android Gradle Plugin 8.13 |
+| Build | Gradle Kotlin DSL, Android Gradle Plugin 9.5 |
 | Tests | JUnit 4 |
 
 ## Local Firebase emulators

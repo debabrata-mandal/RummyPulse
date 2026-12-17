@@ -42,6 +42,26 @@ function Assert-LocalPrerequisites {
     }
 }
 
+function Assert-EmulatorPortsFree {
+    # A port held by another program sends the debug app's Firestore writes into a dead end,
+    # which leaves edits stuck on "Pending sync". Fail up front instead of in a hidden log.
+    $emulators = (Get-Content -LiteralPath $firebaseConfig -Raw | ConvertFrom-Json).emulators
+    $busy = foreach ($name in 'auth', 'functions', 'firestore', 'ui', 'hub') {
+        $port = $emulators.$name.port
+        if (-not $port) { continue }
+        $listener = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue |
+            Select-Object -First 1
+        if ($listener) {
+            $owner = Get-Process -Id $listener.OwningProcess -ErrorAction SilentlyContinue
+            $ownerName = if ($owner) { $owner.ProcessName } else { 'unknown' }
+            "$name port $port is used by $ownerName (PID $($listener.OwningProcess))"
+        }
+    }
+    if ($busy) {
+        throw "Emulator ports are already in use:`n  $($busy -join "`n  ")`nStop those processes (or run .\tools\stop-local.ps1) and retry."
+    }
+}
+
 function Install-FunctionDependencies {
     $modulesDirectory = Join-Path $repoRoot 'functions\node_modules'
     if (Test-Path -LiteralPath $modulesDirectory) {
@@ -71,6 +91,9 @@ function Invoke-FirebaseCli([string[]]$Arguments) {
 
 function Start-FirebaseEmulators {
     Assert-LocalPrerequisites
+    if (-not $Child) {
+        Assert-EmulatorPortsFree
+    }
     Install-FunctionDependencies
     $projectId = Get-ConfiguredProjectId
     New-Item -ItemType Directory -Force -Path $dataDirectory | Out-Null
@@ -109,6 +132,7 @@ if ($Background -and -not $Child) {
         }
         Remove-Item -LiteralPath $stateFile -Force
     }
+    Assert-EmulatorPortsFree
 
     $pwsh = (Get-Process -Id $PID).Path
     $childArguments = @(
