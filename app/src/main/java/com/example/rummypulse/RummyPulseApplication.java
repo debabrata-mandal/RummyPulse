@@ -35,7 +35,7 @@ public class RummyPulseApplication extends Application {
         FirebaseFirestore firestore = FirebaseFirestore.getInstance();
         if (BuildConfig.USE_FIREBASE_EMULATORS) {
             firebaseAuth.useEmulator("10.0.2.2", 9099);
-            firestore.useEmulator("10.0.2.2", 8080);
+            firestore.useEmulator("10.0.2.2", 8383);
             FirebaseFunctions.getInstance("asia-south1")
                     .useEmulator("10.0.2.2", 5001);
             Log.i(TAG, "Using local Firebase Auth, Firestore, and Functions emulators");
