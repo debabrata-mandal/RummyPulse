@@ -4,48 +4,45 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    
-    <!-- Monochrome version for Android 13+ themed icons -->
-    <!-- System applies its own tint; all elements use white -->
 
-    <!-- Card outline -->
+    <!-- Monochrome version for Android 13+ themed icons; the system applies its own tint -->
+
+    <!-- Front card outline -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M36,18 L72,18 A8,8 0 0 1 80,26 L80,82 A8,8 0 0 1 72,90 L36,90 A8,8 0 0 1 28,82 L28,26 A8,8 0 0 1 36,18 Z"
+        android:strokeColor="#FFFFFFFF"
         android:strokeWidth="2.5"
-        android:strokeColor="#FFFFFFFF" />
+        android:pathData="M43,34 L65,34 A4,4 0 0 1 69,38 L69,72 A4,4 0 0 1 65,76 L43,76 A4,4 0 0 1 39,72 L39,38 A4,4 0 0 1 43,34 Z" />
 
-    <!-- R lettermark — left stem -->
+    <!-- Pulse line -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M34,30 L34,78 L41,78 L41,30 Z" />
-
-    <!-- R — top cap -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M41,30 L70,30 L70,37 L41,37 Z" />
-
-    <!-- R — right bowl bar -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M63,30 L70,30 L70,54 L63,54 Z" />
-
-    <!-- R — middle bar -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M41,54 L64,54 L64,61 L41,61 Z" />
-
-    <!-- R — diagonal leg -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M63,54 L70,54 L74,78 L67,78 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M22,56 L38,56 L42,50 L47,64 L53,40 L59,68 L63,56 L86,56" />
 
     <!-- Corner pips -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M33,19 L36,23 L33,27 L30,23 Z" />
+        android:pathData="M44,39 L46.5,42.5 L44,46 L41.5,42.5 Z M64,64 L66.5,67.5 L64,71 L61.5,67.5 Z" />
 
+    <!-- Christmas: snow drift -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M75,81 L78,85 L75,89 L72,85 Z" />
+        android:pathData="M27,80 Q33,73 41,75.5 Q48,71.5 55,74.5 Q62,71 69,75 Q76,73 81,80 L82,94 L26,94 Z" />
+
+    <!-- Christmas: Santa hat on the pulse peak -->
+    <group
+        android:translateX="53"
+        android:translateY="38.5"
+        android:rotation="-8">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M-5,-1 Q-4,-9 1.5,-9.5 Q7,-10 10.5,-5 L8,-4 Q5.5,-6.5 5,-1 Z
+                M-4,-2 L4,-2 A2,2 0 0 1 6,0 A2,2 0 0 1 4,2 L-4,2 A2,2 0 0 1 -6,0 A2,2 0 0 1 -4,-2 Z
+                M7.8,-4.5 A2.2,2.2 0 1 0 12.2,-4.5 A2.2,2.2 0 1 0 7.8,-4.5 Z" />
+    </group>
+
 </vector>

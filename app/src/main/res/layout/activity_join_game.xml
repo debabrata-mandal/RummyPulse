@@ -1108,6 +1108,11 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
+    <!-- Seasonal snow and trees over both view and edit mode; never takes touches. -->
+    <com.example.rummypulse.ui.festive.ChristmasOverlayView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
     <!-- Enter round scores (edit mode, game in progress) — bottom start so it does not overlap Add player FAB -->
     <androidx.appcompat.widget.AppCompatImageButton
         android:id="@+id/btn_enter_round_scores"

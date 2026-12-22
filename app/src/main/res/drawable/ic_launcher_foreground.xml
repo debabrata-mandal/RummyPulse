@@ -5,53 +5,97 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Card background — 52×72dp, proper playing card ratio, centered in safe zone -->
+    <!-- Three playing cards fanned from a pivot below the front card -->
+    <group
+        android:pivotX="54"
+        android:pivotY="82"
+        android:rotation="-18">
+        <path
+            android:fillColor="#FF3B2A78"
+            android:strokeColor="#FF6A45D9"
+            android:strokeWidth="1.5"
+            android:pathData="M43,34 L65,34 A4,4 0 0 1 69,38 L69,72 A4,4 0 0 1 65,76 L43,76 A4,4 0 0 1 39,72 L39,38 A4,4 0 0 1 43,34 Z" />
+    </group>
+
+    <group
+        android:pivotX="54"
+        android:pivotY="82"
+        android:rotation="18">
+        <path
+            android:fillColor="#FF2C2160"
+            android:strokeColor="#FF6A45D9"
+            android:strokeWidth="1.5"
+            android:pathData="M43,34 L65,34 A4,4 0 0 1 69,38 L69,72 A4,4 0 0 1 65,76 L43,76 A4,4 0 0 1 39,72 L39,38 A4,4 0 0 1 43,34 Z" />
+    </group>
+
     <path
         android:fillColor="#FF18182A"
-        android:pathData="M36,18 L72,18 A8,8 0 0 1 80,26 L80,82 A8,8 0 0 1 72,90 L36,90 A8,8 0 0 1 28,82 L28,26 A8,8 0 0 1 36,18 Z" />
+        android:strokeColor="#FF8C52FF"
+        android:strokeWidth="2.5"
+        android:pathData="M43,34 L65,34 A4,4 0 0 1 69,38 L69,72 A4,4 0 0 1 65,76 L43,76 A4,4 0 0 1 39,72 L39,38 A4,4 0 0 1 43,34 Z" />
 
-    <!-- Card border — electric violet -->
+    <!-- Corner pips on the front card -->
+    <path
+        android:fillColor="#FFB47EFF"
+        android:pathData="M44,39 L46.5,42.5 L44,46 L41.5,42.5 Z M64,64 L66.5,67.5 L64,71 L61.5,67.5 Z" />
+
+    <!-- Pulse line across the fan: glow, then core -->
     <path
         android:fillColor="#00000000"
-        android:pathData="M36,18 L72,18 A8,8 0 0 1 80,26 L80,82 A8,8 0 0 1 72,90 L36,90 A8,8 0 0 1 28,82 L28,26 A8,8 0 0 1 36,18 Z"
-        android:strokeWidth="2.5"
-        android:strokeColor="#FF8C52FF" />
+        android:strokeColor="#668C52FF"
+        android:strokeWidth="8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M22,56 L38,56 L42,50 L47,64 L53,40 L59,68 L63,56 L86,56" />
 
-    <!-- R lettermark — geometric bold sans-serif -->
-
-    <!-- Left vertical stem -->
     <path
-        android:fillColor="#FF8C52FF"
-        android:pathData="M34,30 L34,78 L41,78 L41,30 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFF1EAFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M22,56 L38,56 L42,50 L47,64 L53,40 L59,68 L63,56 L86,56" />
 
-    <!-- Top horizontal cap -->
+    <!-- Christmas: snowflakes above the fan -->
     <path
-        android:fillColor="#FF8C52FF"
-        android:pathData="M41,30 L70,30 L70,37 L41,37 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#E6FFFFFF"
+        android:strokeWidth="0.9"
+        android:strokeLineCap="round"
+        android:pathData="M34.8,28 L39.2,28 M35.9,26.1 L38.1,29.9 M35.9,29.9 L38.1,26.1
+            M68.8,27.5 L73.2,27.5 M69.9,25.6 L72.1,29.4 M69.9,29.4 L72.1,25.6" />
 
-    <!-- Right bowl bar — top half only -->
     <path
-        android:fillColor="#FF8C52FF"
-        android:pathData="M63,30 L70,30 L70,54 L63,54 Z" />
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M44.1,24.5 A0.9,0.9 0 1 0 45.9,24.5 A0.9,0.9 0 1 0 44.1,24.5 Z
+            M63.1,24 A0.9,0.9 0 1 0 64.9,24 A0.9,0.9 0 1 0 63.1,24 Z
+            M28.2,33.5 A0.8,0.8 0 1 0 29.8,33.5 A0.8,0.8 0 1 0 28.2,33.5 Z
+            M78.2,34 A0.8,0.8 0 1 0 79.8,34 A0.8,0.8 0 1 0 78.2,34 Z" />
 
-    <!-- Middle horizontal bar -->
+    <!-- Christmas: snow drift across the base of the fan -->
     <path
-        android:fillColor="#FF8C52FF"
-        android:pathData="M41,54 L64,54 L64,61 L41,61 Z" />
+        android:fillColor="#FFF3F5FF"
+        android:pathData="M27,80 Q33,73 41,75.5 Q48,71.5 55,74.5 Q62,71 69,75 Q76,73 81,80 L82,94 L26,94 Z" />
 
-    <!-- Diagonal leg — bottom right -->
     <path
-        android:fillColor="#FF8C52FF"
-        android:pathData="M63,54 L70,54 L74,78 L67,78 Z" />
+        android:fillColor="#00000000"
+        android:strokeColor="#FFC9CCEA"
+        android:strokeWidth="0.8"
+        android:strokeLineCap="round"
+        android:pathData="M36,79 Q42,77.5 47,79 M58,78.5 Q64,77 70,78.8" />
 
-    <!-- Corner pip — top left -->
-    <path
-        android:fillColor="#FFB47EFF"
-        android:pathData="M33,19 L36,23 L33,27 L30,23 Z" />
-
-    <!-- Corner pip — bottom right (rotated 180°) -->
-    <path
-        android:fillColor="#FFB47EFF"
-        android:pathData="M75,81 L78,85 L75,89 L72,85 Z" />
+    <!-- Christmas: Santa hat perched on the pulse peak -->
+    <group
+        android:translateX="53"
+        android:translateY="38.5"
+        android:rotation="-8">
+        <path
+            android:fillColor="#FFE53935"
+            android:pathData="M-5,-1 Q-4,-9 1.5,-9.5 Q7,-10 10.5,-5 L8,-4 Q5.5,-6.5 5,-1 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M-4,-2 L4,-2 A2,2 0 0 1 6,0 A2,2 0 0 1 4,2 L-4,2 A2,2 0 0 1 -6,0 A2,2 0 0 1 -4,-2 Z
+                M7.8,-4.5 A2.2,2.2 0 1 0 12.2,-4.5 A2.2,2.2 0 1 0 7.8,-4.5 Z" />
+    </group>
 
 </vector>
