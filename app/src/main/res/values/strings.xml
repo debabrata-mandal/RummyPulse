@@ -823,6 +823,16 @@
     <string name="menu_utilities">Utilities</string>
     <string name="menu_app_info">App Info</string>
     <string name="edit_access">Edit Access</string>
+    <string name="copy_game">Copy Game</string>
+    <string name="copy_game_dialog_subtitle">New game, same players, no rounds</string>
+    <string name="copy_game_dialog_message">%1$d players, point factor and board adjustment carry over. Round scores start fresh and you become the creator.</string>
+    <string name="copy_game_dialog_close_note">This game will close after copying.</string>
+    <string name="copy_game_dialog_release_note">This game will close and your edit access on it will be released.</string>
+    <string name="copy_game_confirm">Copy</string>
+    <string name="copy_game_copying">Copying…</string>
+    <string name="copy_game_offline">You\'re offline. Connect to copy this game.</string>
+    <string name="copy_game_success">Game copied. Opening the new game…</string>
+    <string name="copy_game_release_failed">Game copied, but edit access on the old game couldn\'t be released.</string>
     <string name="cd_show_qr_code">Show QR Code</string>
     <string name="cd_share">Share</string>
     <string name="cd_add_player">Add Player</string>

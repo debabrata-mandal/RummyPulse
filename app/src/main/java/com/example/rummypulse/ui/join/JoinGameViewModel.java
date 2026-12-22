@@ -11,6 +11,8 @@ import androidx.lifecycle.MutableLiveData;
 import com.example.rummypulse.data.AppUserManager;
 import com.example.rummypulse.data.FirestoreCollections;
 import com.example.rummypulse.data.GameAuth;
+import com.example.rummypulse.data.GameCopyPolicy;
+import com.example.rummypulse.data.GameCreationWriter;
 import com.example.rummypulse.data.GameData;
 import com.example.rummypulse.data.GameDataSchema;
 import com.example.rummypulse.data.GameDataWrapper;
@@ -121,6 +123,9 @@ public class JoinGameViewModel extends AndroidViewModel {
     private final MutableLiveData<ViewAccessBlockedReason> viewAccessBlocked = new MutableLiveData<>();
     private final MutableLiveData<List<GameViewApproval>> pendingViewRequests = new MutableLiveData<>(new ArrayList<>());
     private final MutableLiveData<String> pendingViewRequestsError = new MutableLiveData<>();
+    private final MutableLiveData<Boolean> copyGameInProgress = new MutableLiveData<>(false);
+    private final MutableLiveData<String> copiedGameId = new MutableLiveData<>();
+    private final MutableLiveData<String> copyGameError = new MutableLiveData<>();
 
     private ListenerRegistration pendingViewRequestsListener;
     private String pendingViewRequestsGameId;
@@ -197,6 +202,104 @@ public class JoinGameViewModel extends AndroidViewModel {
 
     public long getActiveEditGeneration() {
         return activeEditGeneration > 0 ? activeEditGeneration : 1L;
+    }
+
+    public LiveData<Boolean> getCopyGameInProgress() {
+        return copyGameInProgress;
+    }
+
+    /** One-shot: the ID of a game just created by {@link #copyGame}. */
+    public LiveData<String> getCopiedGameId() {
+        return copiedGameId;
+    }
+
+    public LiveData<String> getCopyGameError() {
+        return copyGameError;
+    }
+
+    public void clearCopiedGameId() {
+        copiedGameId.setValue(null);
+    }
+
+    public void clearCopyGameError() {
+        copyGameError.setValue(null);
+    }
+
+    /**
+     * Creates a new game owned by the current user with this game's players, point factor and
+     * board adjustment, but none of its round data.
+     */
+    public void copyGame(String displayName, boolean isAppAdmin) {
+        if (Boolean.TRUE.equals(copyGameInProgress.getValue())) {
+            return;
+        }
+        FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+        GameData source = gameData.getValue();
+        if (user == null || source == null) {
+            copyGameError.setValue("The game is still loading. Try again in a moment.");
+            return;
+        }
+        String userId = user.getUid();
+        GameAuth auth = gameAuth.getValue();
+        String creatorUserId = auth != null ? auth.getCreatorUserId() : null;
+        String editorUserId = auth != null ? auth.getActiveEditorUserId() : null;
+        if (!GameCopyPolicy.canCopy(userId, creatorUserId, editorUserId,
+                Boolean.TRUE.equals(editAccessGranted.getValue()), isAppAdmin)) {
+            copyGameError.setValue("Only the game creator, editor or an admin can copy this game.");
+            return;
+        }
+        GameCopyPolicy.Roster roster = GameCopyPolicy.copyRoster(
+                source.getPlayers(),
+                userId,
+                userId.equals(creatorUserId),
+                () -> UUID.randomUUID().toString());
+        if (roster.playerOrder.isEmpty()) {
+            copyGameError.setValue("This game has no players to copy.");
+            return;
+        }
+        GameCreationWriter.Request request = new GameCreationWriter.Request(
+                UUID.randomUUID().toString(),
+                GameCreationWriter.generateGameId(),
+                PinUtils.generatePin(),
+                userId,
+                displayName,
+                source.getGamePointFactor(),
+                source.getBoardAdjustmentPercent(),
+                roster.playersById,
+                roster.playerOrder,
+                roster.memberUserIds);
+        copyGameInProgress.setValue(true);
+        GameCreationWriter.write(request, new GameCreationWriter.Callback() {
+            @Override
+            public void onSuccess(String gameId) {
+                copyGameInProgress.setValue(false);
+                if (!cleared) {
+                    copiedGameId.setValue(gameId);
+                }
+            }
+
+            @Override
+            public void onFailure(Exception error) {
+                android.util.Log.e("JoinGameViewModel", "Copy game failed", error);
+                copyGameInProgress.setValue(false);
+                copyGameError.setValue(copyGameErrorMessage(error));
+            }
+        });
+    }
+
+    private static String copyGameErrorMessage(Exception error) {
+        if (error instanceof FirebaseFirestoreException) {
+            FirebaseFirestoreException.Code code =
+                    ((FirebaseFirestoreException) error).getCode();
+            if (code == FirebaseFirestoreException.Code.UNAVAILABLE
+                    || code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED) {
+                return "Could not reach the server. Check your connection and retry.";
+            }
+            if (code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                return "Permission denied while copying the game.";
+            }
+        }
+        return "Could not copy the game. Please retry.";
     }
 
     public long getLatestGameRevision() {

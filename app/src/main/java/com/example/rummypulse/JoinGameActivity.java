@@ -20,6 +20,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridLayout;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -49,6 +50,7 @@ import com.example.rummypulse.data.Player;
 import com.example.rummypulse.data.RoundScoreDraft;
 import com.example.rummypulse.data.RoundScorePatch;
 import com.example.rummypulse.databinding.ActivityJoinGameBinding;
+import com.example.rummypulse.service.GroqGameNameService;
 import com.example.rummypulse.data.GameRepository;
 import com.example.rummypulse.data.GameDataSchema;
 import com.example.rummypulse.data.GameIntegrityResult;
@@ -86,7 +88,9 @@ import java.util.Map;
 
 public class JoinGameActivity extends AppCompatActivity {
     private boolean initialGameJoinStarted;
-    private boolean transferInProgress;
+    private boolean syncedEditActionInProgress;
+    /** Set when a copy starts while holding edit access, so the old game is released afterwards. */
+    private boolean releaseEditAccessAfterCopy;
 
     private JoinGameViewModel viewModel;
     private GameOperationRepository operationRepository;
@@ -179,6 +183,7 @@ public class JoinGameActivity extends AppCompatActivity {
 
     /** Global admins may manage view requests without holding game edit access. */
     private boolean isAppAdmin;
+    private AlertDialog copyGameDialog;
     private final AppUserRepository appUserRepository = new AppUserRepository();
     private List<AppUser> cachedDirectoryUsers;
     /** Mapped user IDs already looked up once, so an unreadable account cannot repeat the query. */
@@ -225,6 +230,7 @@ public class JoinGameActivity extends AppCompatActivity {
         initializeViews();
         setupClickListeners();
         observeViewModel();
+        observeCopyGame();
         observeOperationSync();
         setupAdminRoleObserver();
         
@@ -313,14 +319,51 @@ public class JoinGameActivity extends AppCompatActivity {
     }
 
     private void beginTransferWhenSynced() {
-        if (transferInProgress || currentGameId == null || operationRepository == null) return;
+        awaitEditChangesSynced(
+                "Finish or sync pending round scores before transferring access.",
+                "Finish the saved round before transferring access.",
+                "Syncing before transfer",
+                "Game changes are not ready to transfer. Please retry.",
+                this::beginTransferWhenSynced,
+                (gameId, waiting) -> viewModel.transferEditAccess(gameId,
+                        new JoinGameViewModel.TransferCallback() {
+                    @Override
+                    public void onSuccess(String newPin, long newPinGeneration) {
+                        waiting.dismiss();
+                        syncedEditActionInProgress = false;
+                        clearSavedPin(gameId);
+                        showTransferAccessPinDialog(newPin);
+                    }
+
+                    @Override
+                    public void onError(String message) {
+                        waiting.dismiss();
+                        syncedEditActionInProgress = false;
+                        ModernToast.error(JoinGameActivity.this, message);
+                    }
+                }));
+    }
+
+    private interface SyncedEditAction {
+        /** Runs once every edit is saved; must dismiss {@code waiting} and clear the in-progress flag. */
+        void run(String gameId, AlertDialog waiting);
+    }
+
+    /**
+     * Before giving up edit access, makes sure no round scores are pending and every queued game
+     * change has reached the server, so nothing written under this edit session is lost.
+     */
+    private void awaitEditChangesSynced(String pendingRoundsMessage, String savedDraftMessage,
+            String waitingTitle, String notReadyMessage, Runnable retry,
+            SyncedEditAction onSynced) {
+        if (syncedEditActionInProgress || currentGameId == null || operationRepository == null) return;
         if (!com.example.rummypulse.utils.VerifiedSessionGate.isVerified(currentUserUid())) {
-            com.example.rummypulse.utils.VerifiedSessionGate.require(this, this::beginTransferWhenSynced);
+            com.example.rummypulse.utils.VerifiedSessionGate.require(this, retry);
             return;
         }
         if (activeRoundScoreDraft != null || !loadPendingRounds().isEmpty()) {
             retryPendingRoundSaves(null);
-            ModernToast.warning(this, "Finish or sync pending round scores before transferring access.");
+            ModernToast.warning(this, pendingRoundsMessage);
             return;
         }
         String gameId = currentGameId;
@@ -328,15 +371,15 @@ public class JoinGameActivity extends AppCompatActivity {
         operationRepository.hasRoundDraft(gameId, editGeneration, hasDraft -> {
             if (isFinishing() || isDestroyed()) return;
             if (hasDraft) {
-                ModernToast.warning(this, "Finish the saved round before transferring access.");
+                ModernToast.warning(this, savedDraftMessage);
                 return;
             }
-            transferInProgress = true;
+            syncedEditActionInProgress = true;
             ProgressBar progress = new ProgressBar(this);
             int padding = Math.round(24 * getResources().getDisplayMetrics().density);
             progress.setPadding(padding, padding, padding, padding);
             AlertDialog waiting = new AlertDialog.Builder(this, R.style.DarkDialogTheme)
-                    .setTitle("Syncing before transfer")
+                    .setTitle(waitingTitle)
                     .setMessage("Waiting for all game changes to be saved…")
                     .setView(progress)
                     .setCancelable(false)
@@ -349,28 +392,11 @@ public class JoinGameActivity extends AppCompatActivity {
                         || !Boolean.TRUE.equals(viewModel.getEditAccessGranted().getValue())
                         || editGeneration != viewModel.getActiveEditGeneration()) {
                     waiting.dismiss();
-                    transferInProgress = false;
-                    ModernToast.warning(this, reason == null
-                            ? "Game changes are not ready to transfer. Please retry."
-                            : reason);
+                    syncedEditActionInProgress = false;
+                    ModernToast.warning(this, reason == null ? notReadyMessage : reason);
                     return;
                 }
-                viewModel.transferEditAccess(gameId, new JoinGameViewModel.TransferCallback() {
-                    @Override
-                    public void onSuccess(String newPin, long newPinGeneration) {
-                        waiting.dismiss();
-                        transferInProgress = false;
-                        clearSavedPin(gameId);
-                        showTransferAccessPinDialog(newPin);
-                    }
-
-                    @Override
-                    public void onError(String message) {
-                        waiting.dismiss();
-                        transferInProgress = false;
-                        ModernToast.error(JoinGameActivity.this, message);
-                    }
-                });
+                onSynced.run(gameId, waiting);
             });
         });
     }
@@ -516,6 +542,7 @@ public class JoinGameActivity extends AppCompatActivity {
     private void setupAdminRoleObserver() {
         AppUserRoleSession.getInstance().getRole().observe(this, role -> {
             isAppAdmin = role == AppUserRoleSession.Role.ADMIN;
+            invalidateOptionsMenu();
             refreshViewRequestsSection();
         });
     }
@@ -991,9 +1018,14 @@ public class JoinGameActivity extends AppCompatActivity {
 
     @Override
     public boolean onPrepareOptionsMenu(android.view.Menu menu) {
-        Boolean editAccess = viewModel.getEditAccessGranted().getValue();
-        if (editAccess != null && editAccess) {
-            menu.clear();
+        boolean editAccess = Boolean.TRUE.equals(viewModel.getEditAccessGranted().getValue());
+        android.view.MenuItem editAccessItem = menu.findItem(R.id.action_edit_access);
+        if (editAccessItem != null) {
+            editAccessItem.setVisible(!editAccess);
+        }
+        android.view.MenuItem copyGameItem = menu.findItem(R.id.action_copy_game);
+        if (copyGameItem != null) {
+            copyGameItem.setVisible(canCopyCurrentGame());
         }
         return super.onPrepareOptionsMenu(menu);
     }
@@ -1004,7 +1036,197 @@ public class JoinGameActivity extends AppCompatActivity {
             requestEditAccess();
             return true;
         }
+        if (item.getItemId() == R.id.action_copy_game) {
+            showCopyGameDialog();
+            return true;
+        }
         return super.onOptionsItemSelected(item);
+    }
+
+    private boolean canCopyCurrentGame() {
+        com.example.rummypulse.data.GameAuth auth = viewModel.getGameAuth().getValue();
+        return com.example.rummypulse.data.GameCopyPolicy.canCopy(
+                currentUserId(),
+                auth != null ? auth.getCreatorUserId() : null,
+                auth != null ? auth.getActiveEditorUserId() : null,
+                Boolean.TRUE.equals(viewModel.getEditAccessGranted().getValue()),
+                isAppAdmin);
+    }
+
+    private void observeCopyGame() {
+        viewModel.getCopiedGameId().observe(this, newGameId -> {
+            if (TextUtils.isEmpty(newGameId)) {
+                return;
+            }
+            viewModel.clearCopiedGameId();
+            if (copyGameDialog != null) {
+                copyGameDialog.dismiss();
+                copyGameDialog = null;
+            }
+            String oldGameId = currentGameId;
+            boolean releaseOldGame = releaseEditAccessAfterCopy
+                    && oldGameId != null
+                    && Boolean.TRUE.equals(viewModel.getEditAccessGranted().getValue());
+            releaseEditAccessAfterCopy = false;
+            if (!releaseOldGame) {
+                openCopiedGameAndClose(newGameId);
+                return;
+            }
+            // Release edit access on the old game so the next open starts in view mode.
+            viewModel.transferEditAccess(oldGameId, new JoinGameViewModel.TransferCallback() {
+                @Override
+                public void onSuccess(String newPin, long newPinGeneration) {
+                    clearSavedPin(oldGameId);
+                    openCopiedGameAndClose(newGameId);
+                }
+
+                @Override
+                public void onError(String message) {
+                    ModernToast.warning(JoinGameActivity.this,
+                            getString(R.string.copy_game_release_failed));
+                    openCopiedGameAndClose(newGameId);
+                }
+            });
+        });
+        viewModel.getCopyGameError().observe(this, message -> {
+            if (TextUtils.isEmpty(message)) {
+                return;
+            }
+            viewModel.clearCopyGameError();
+            releaseEditAccessAfterCopy = false;
+            ModernToast.error(this, message);
+        });
+    }
+
+    private void openCopiedGameAndClose(String newGameId) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        Intent intent = new Intent(this, JoinGameActivity.class);
+        intent.putExtra("GAME_ID", newGameId);
+        intent.putExtra("IS_CREATOR", true);
+        startActivity(intent);
+        ModernToast.success(this, getString(R.string.copy_game_success));
+        finish();
+    }
+
+    /** Confirms "Copy game" with a freshly generated name, like the create-game dialog. */
+    private void showCopyGameDialog() {
+        com.example.rummypulse.data.GameData gameData = viewModel.getGameData().getValue();
+        if (gameData == null || gameData.getPlayers() == null
+                || gameData.getPlayers().isEmpty()) {
+            ModernToast.warning(this, "The game is still loading. Try again in a moment.");
+            return;
+        }
+        if (!canCopyCurrentGame()) {
+            ModernToast.error(this, "Only the game creator, editor or an admin can copy this game.");
+            return;
+        }
+        View dialogView = LayoutInflater.from(this).inflate(
+                R.layout.dialog_copy_game, null, false);
+        TextInputLayout nameLayout = dialogView.findViewById(R.id.layout_copy_game_name);
+        EditText nameField = dialogView.findViewById(R.id.edit_copy_game_name);
+        ImageButton generateButton = dialogView.findViewById(R.id.btn_copy_game_generate_name);
+        TextView message = dialogView.findViewById(R.id.text_copy_game_message);
+        MaterialButton cancelButton = dialogView.findViewById(R.id.btn_copy_game_cancel);
+        MaterialButton confirmButton = dialogView.findViewById(R.id.btn_copy_game_confirm);
+        message.setText(getString(R.string.copy_game_dialog_message,
+                gameData.getPlayers().size())
+                + "\n\n"
+                + getString(Boolean.TRUE.equals(viewModel.getEditAccessGranted().getValue())
+                        ? R.string.copy_game_dialog_release_note
+                        : R.string.copy_game_dialog_close_note));
+
+        AlertDialog dialog = new AlertDialog.Builder(this, R.style.DarkDialogTheme)
+                .setView(dialogView)
+                .setCancelable(true)
+                .create();
+        copyGameDialog = dialog;
+        final boolean[] generatingName = {false};
+
+        Runnable render = () -> {
+            boolean copying = Boolean.TRUE.equals(viewModel.getCopyGameInProgress().getValue());
+            confirmButton.setEnabled(!copying && !generatingName[0]);
+            confirmButton.setText(copying
+                    ? R.string.copy_game_copying
+                    : R.string.copy_game_confirm);
+            generateButton.setEnabled(!copying && !generatingName[0]);
+            cancelButton.setEnabled(!copying);
+            dialog.setCancelable(!copying);
+            dialog.setCanceledOnTouchOutside(!copying);
+        };
+        java.util.function.Consumer<Boolean> generateName = reportFailure -> {
+            if (!isNetworkAvailable() || !GroqGameNameService.isConfigured()) {
+                if (reportFailure) {
+                    ModernToast.error(this, getString(R.string.dialog_game_name_generate_failed));
+                }
+                return;
+            }
+            generatingName[0] = true;
+            nameLayout.setHint(getString(R.string.dialog_game_name_generating));
+            render.run();
+            GroqGameNameService.suggestNameWithRetries(name -> {
+                if (isFinishing() || isDestroyed() || !dialog.isShowing()) {
+                    return;
+                }
+                generatingName[0] = false;
+                nameLayout.setHint(getString(R.string.dialog_game_name_hint));
+                if (!TextUtils.isEmpty(name)) {
+                    nameField.setText(name);
+                } else if (reportFailure) {
+                    ModernToast.error(this, getString(R.string.dialog_game_name_generate_failed));
+                }
+                render.run();
+            });
+        };
+
+        androidx.lifecycle.Observer<Boolean> progressObserver = ignored -> render.run();
+        viewModel.getCopyGameInProgress().observe(this, progressObserver);
+        dialog.setOnDismissListener(ignored -> {
+            viewModel.getCopyGameInProgress().removeObserver(progressObserver);
+            if (copyGameDialog == dialog) {
+                copyGameDialog = null;
+            }
+        });
+
+        cancelButton.setOnClickListener(v -> dialog.dismiss());
+        generateButton.setOnClickListener(v -> generateName.accept(true));
+        confirmButton.setOnClickListener(v -> {
+            if (!isNetworkAvailable()) {
+                ModernToast.error(this, getString(R.string.copy_game_offline));
+                return;
+            }
+            String displayName = nameField.getText() != null
+                    ? nameField.getText().toString().trim()
+                    : "";
+            if (!Boolean.TRUE.equals(viewModel.getEditAccessGranted().getValue())) {
+                releaseEditAccessAfterCopy = false;
+                viewModel.copyGame(displayName, isAppAdmin);
+                return;
+            }
+            Runnable[] startCopy = new Runnable[1];
+            startCopy[0] = () -> awaitEditChangesSynced(
+                    "Finish or sync pending round scores before copying.",
+                    "Finish the saved round before copying.",
+                    "Syncing before copy",
+                    "Game changes are not ready to copy. Please retry.",
+                    startCopy[0],
+                    (gameId, waiting) -> {
+                        waiting.dismiss();
+                        syncedEditActionInProgress = false;
+                        if (!dialog.isShowing()) {
+                            return;
+                        }
+                        releaseEditAccessAfterCopy = true;
+                        viewModel.copyGame(displayName, isAppAdmin);
+                    });
+            startCopy[0].run();
+        });
+
+        dialog.show();
+        applyActionDialogWidth(dialog);
+        render.run();
+        generateName.accept(false);
     }
     
     /**
@@ -1217,9 +1439,14 @@ public class JoinGameActivity extends AppCompatActivity {
                     this, R.style.ThemeOverlay_RummyPulse_ViewPopup);
             android.widget.PopupMenu popupMenu = new android.widget.PopupMenu(popupContext, v);
             popupMenu.getMenuInflater().inflate(R.menu.menu_join_game, popupMenu.getMenu());
+            popupMenu.getMenu().findItem(R.id.action_copy_game).setVisible(canCopyCurrentGame());
             popupMenu.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == R.id.action_edit_access) {
                     requestEditAccess();
+                    return true;
+                }
+                if (item.getItemId() == R.id.action_copy_game) {
+                    showCopyGameDialog();
                     return true;
                 }
                 return false;
@@ -1305,6 +1532,7 @@ public class JoinGameActivity extends AppCompatActivity {
         });
 
         viewModel.getGameAuth().observe(this, auth -> {
+            invalidateOptionsMenu();
             updateViewRequestsSectionVisibility();
             com.example.rummypulse.data.GameData gameData = viewModel.getGameData().getValue();
             Boolean editAccess = viewModel.getEditAccessGranted().getValue();

@@ -10,14 +10,12 @@ import androidx.lifecycle.ViewModel;
 
 import com.example.rummypulse.data.AppUser;
 import com.example.rummypulse.data.AppUserRepository;
-import com.example.rummypulse.data.FirestoreCollections;
-import com.example.rummypulse.data.GameDataSchema;
 import com.example.rummypulse.utils.DisplayNameUtils;
 import com.example.rummypulse.utils.CurrentUserProfileSession;
 import com.example.rummypulse.utils.UserProfileIndex;
 import com.example.rummypulse.data.GameRepository;
-import com.example.rummypulse.data.GameViewApprovalRepository;
 import com.example.rummypulse.data.GameCreationPolicy;
+import com.example.rummypulse.data.GameCreationWriter;
 import com.example.rummypulse.data.PlayerLeaderboardRepository;
 import com.example.rummypulse.data.PlayerStats;
 import com.example.rummypulse.data.PlayerStatsRepository;
@@ -25,7 +23,6 @@ import com.example.rummypulse.ui.home.GameItem;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.example.rummypulse.utils.PinUtils;
-import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.FirebaseFirestoreException;
 
 import java.util.ArrayList;
@@ -33,7 +30,6 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
 import java.util.UUID;
 
 public class DashboardViewModel extends ViewModel {
@@ -448,7 +444,7 @@ public class DashboardViewModel extends ViewModel {
         String creatorName = CurrentUserProfileSession.getDisplayName();
         activeCreationRequest = new CreationRequest(
                 UUID.randomUUID().toString(),
-                generateGameId(),
+                GameCreationWriter.generateGameId(),
                 PinUtils.generatePin(),
                 currentUser.getUid(),
                 creatorName != null ? creatorName : "Player",
@@ -484,10 +480,6 @@ public class DashboardViewModel extends ViewModel {
                 "Creating game securely…"));
         scheduleCreationSlowNotice(request);
 
-        Map<String, Object> initialGameData = new HashMap<>();
-        initialGameData.put("numPlayers", 1);
-        initialGameData.put("gamePointFactor", request.gamePointFactor);
-        initialGameData.put("boardAdjustmentPercent", request.boardAdjustmentPercentage);
         Map<String, Map<String, Object>> playersById = new java.util.LinkedHashMap<>();
         List<String> playerOrder = new ArrayList<>();
         Map<String, Object> creatorPlayer = new HashMap<>();
@@ -504,106 +496,31 @@ public class DashboardViewModel extends ViewModel {
         creatorPlayer.put("userId", request.creatorUserId);
         playersById.put(creatorPlayerId, creatorPlayer);
         playerOrder.add(creatorPlayerId);
-        initialGameData.put("schemaVersion", GameDataSchema.CURRENT_VERSION);
-        initialGameData.put("playersById", playersById);
-        initialGameData.put("playerOrder", playerOrder);
-        initialGameData.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
 
-        Map<String, Object> authData = new HashMap<>();
-        authData.put("gameId", request.gameId);
-        authData.put("pin", request.pin);
-        authData.put("createdAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
-        authData.put("creatorUserId", request.creatorUserId);
-        authData.put("version", "1.0");
-        authData.put("displayName", request.displayName);
-        authData.put("pinGeneration", 1L);
-        authData.put("activeEditorUserId", request.creatorUserId);
-        authData.put("lastEditorUserId", request.creatorUserId);
-        authData.put("dashboardGamePointFactor", request.gamePointFactor);
-        authData.put("dashboardNumPlayers", 1);
-        authData.put("dashboardBoardAdjustmentPercent", request.boardAdjustmentPercentage);
-        authData.put("dashboardGameStatus", "R1");
         // Seeds the My Games filter; additional players are selected from appUser_v2 in edit mode.
-        authData.put(
-                com.example.rummypulse.data.GameMembership.FIELD,
-                new ArrayList<>(java.util.Collections.singletonList(request.creatorUserId)));
-        authData.put("creationRequestId", request.requestId);
-        authData.put("initializationStatus",
-                GameCreationPolicy.INITIALIZATION_PENDING);
-
-        Map<String, Object> gameDataDoc = new HashMap<>();
-        gameDataDoc.put("data", initialGameData);
-        gameDataDoc.put("lastUpdated", com.google.firebase.firestore.FieldValue.serverTimestamp());
-        gameDataDoc.put("version", "2.0");
-        gameDataDoc.put("editGeneration", 1L);
-        gameDataDoc.put("revision", 1L);
-
-        Map<String, Object> creatorApproval = new HashMap<>();
-        creatorApproval.put("gameId", request.gameId);
-        creatorApproval.put("userId", request.creatorUserId);
-        creatorApproval.put("status", "approved");
-        creatorApproval.put("requestedAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
-        creatorApproval.put("lastUpdatedAt", com.google.firebase.firestore.FieldValue.serverTimestamp());
-
-        FirebaseFirestore db = FirebaseFirestore.getInstance();
-        com.google.firebase.firestore.DocumentReference authRef =
-                db.collection(FirestoreCollections.GAMES).document(request.gameId);
-        com.google.firebase.firestore.DocumentReference dataRef =
-                db.collection(FirestoreCollections.GAME_DATA).document(request.gameId);
-        com.google.firebase.firestore.DocumentReference approvalRef =
-                db.collection(FirestoreCollections.GAME_VIEW_APPROVALS)
-                        .document(GameViewApprovalRepository.documentId(
-                                request.gameId, request.creatorUserId));
-
-        // The deployed rules authorize gameData/approval creation by reading the
-        // already-existing games_v2 document. Bootstrap that authorization document
-        // first, but keep it hidden until the atomic finalization transaction commits.
-        db.runTransaction(transaction -> {
-                    com.google.firebase.firestore.DocumentSnapshot existing =
-                            transaction.get(authRef);
-                    if (existing.exists()) {
-                        String existingRequest = existing.getString("creationRequestId");
-                        if (request.requestId.equals(existingRequest)) {
-                            return request.gameId;
-                        }
-                        throw new IllegalStateException(
-                                "Generated game id already exists. Please retry.");
+        GameCreationWriter.write(
+                new GameCreationWriter.Request(
+                        request.requestId,
+                        request.gameId,
+                        request.pin,
+                        request.creatorUserId,
+                        request.displayName,
+                        request.gamePointFactor,
+                        request.boardAdjustmentPercentage,
+                        playersById,
+                        playerOrder,
+                        java.util.Collections.singletonList(request.creatorUserId)),
+                new GameCreationWriter.Callback() {
+                    @Override
+                    public void onSuccess(String gameId) {
+                        handleCreationSuccess(request);
                     }
-                    transaction.set(authRef, authData);
-                    return request.gameId;
-                })
-                .addOnSuccessListener(gameId -> finalizeCreationTransaction(
-                        request, authRef, dataRef, approvalRef,
-                        gameDataDoc, creatorApproval))
-                .addOnFailureListener(error -> handleCreationFailure(request, error));
-    }
 
-    private void finalizeCreationTransaction(
-            CreationRequest request,
-            com.google.firebase.firestore.DocumentReference authRef,
-            com.google.firebase.firestore.DocumentReference dataRef,
-            com.google.firebase.firestore.DocumentReference approvalRef,
-            Map<String, Object> gameDataDoc,
-            Map<String, Object> creatorApproval) {
-        FirebaseFirestore.getInstance().runTransaction(transaction -> {
-                    com.google.firebase.firestore.DocumentSnapshot auth =
-                            transaction.get(authRef);
-                    if (!auth.exists()
-                            || !request.requestId.equals(
-                            auth.getString("creationRequestId"))
-                            || !request.creatorUserId.equals(
-                            auth.getString("creatorUserId"))) {
-                        throw new IllegalStateException(
-                                "Game initialization ownership changed. Please retry.");
+                    @Override
+                    public void onFailure(Exception error) {
+                        handleCreationFailure(request, error);
                     }
-                    transaction.set(dataRef, gameDataDoc);
-                    transaction.set(approvalRef, creatorApproval);
-                    transaction.update(authRef, "initializationStatus",
-                            GameCreationPolicy.INITIALIZATION_READY);
-                    return request.gameId;
-                })
-                .addOnSuccessListener(gameId -> handleCreationSuccess(request))
-                .addOnFailureListener(error -> handleCreationFailure(request, error));
+                });
     }
 
     private void scheduleCreationSlowNotice(CreationRequest request) {
@@ -676,18 +593,6 @@ public class DashboardViewModel extends ViewModel {
         }
     }
 
-    private String generateGameId() {
-        String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-        StringBuilder result = new StringBuilder();
-        Random random = new Random();
-        
-        for (int i = 0; i < 9; i++) {
-            result.append(chars.charAt(random.nextInt(chars.length())));
-        }
-        
-        return result.toString();
-    }
-    
     /**
      * Parse point value from string to double
      */
