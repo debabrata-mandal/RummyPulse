@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.example.rummypulse.R;
 import com.example.rummypulse.databinding.FragmentPlayerConsolidationBinding;
 import com.example.rummypulse.ui.home.GameItem;
+import com.example.rummypulse.utils.ChristmasJinglePlayer;
 import com.example.rummypulse.utils.ModernToast;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
@@ -49,6 +50,18 @@ public class PlayerConsolidationFragment extends Fragment {
                              @Nullable Bundle savedInstanceState) {
         binding = FragmentPlayerConsolidationBinding.inflate(inflater, container, false);
         return binding.getRoot();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        ChristmasJinglePlayer.playContinuously(requireContext(), this);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        ChristmasJinglePlayer.stop(this);
     }
 
     @Override

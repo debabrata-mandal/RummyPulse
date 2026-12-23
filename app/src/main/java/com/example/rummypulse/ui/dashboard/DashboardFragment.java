@@ -45,6 +45,7 @@ import com.example.rummypulse.databinding.FragmentDashboardBinding;
 import com.example.rummypulse.service.GroqGameNameService;
 import com.example.rummypulse.ui.home.GameItem;
 import com.example.rummypulse.ui.playerranking.PlayerRankingFragment;
+import com.example.rummypulse.utils.ChristmasJinglePlayer;
 import com.example.rummypulse.utils.DisplayNameUtils;
 import com.example.rummypulse.utils.CurrentUserProfileSession;
 import com.example.rummypulse.utils.ProfileAvatarBinder;
@@ -1163,6 +1164,13 @@ public class DashboardFragment extends Fragment implements DashboardGameAdapter.
         }
         isNetworkAvailable = checkNetworkAvailable();
         updateLiveStatusChip();
+        ChristmasJinglePlayer.playContinuously(requireContext(), this);
+    }
+
+    @Override
+    public void onStop() {
+        super.onStop();
+        ChristmasJinglePlayer.stop(this);
     }
 
     private static String formatPlainDecimalForField(double v) {

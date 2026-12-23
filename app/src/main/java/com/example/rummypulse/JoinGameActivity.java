@@ -64,6 +64,7 @@ import com.example.rummypulse.ui.join.JoinGameViewModel;
 import com.example.rummypulse.ui.join.PlayerRoundStatistics;
 import com.example.rummypulse.ui.join.PlayerRoundStatisticsCalculator;
 import com.example.rummypulse.ui.join.RoundSegmentBar;
+import com.example.rummypulse.utils.ChristmasJinglePlayer;
 import com.example.rummypulse.utils.DisplayNameUtils;
 import com.example.rummypulse.utils.EditTimeFormatter;
 import com.example.rummypulse.utils.CurrentUserProfileSession;
@@ -155,6 +156,9 @@ public class JoinGameActivity extends AppCompatActivity {
     private static final int MAX_ROUND_SCORE = 999;
     private static final String ROUND_DRAFT_PREFERENCES = "round_score_drafts";
     private static final String PENDING_ROUND_PREFERENCES = "pending_round_scores";
+    private static final long ROUND_COMPLETE_JINGLE_MS = 20_000L;
+    /** Completed-round count from the last observed game state; -1 until the first load. */
+    private int lastObservedCompletedRound = -1;
     
     // Bulk update detection
     private long lastScoreChangeTime = 0;
@@ -954,6 +958,24 @@ public class JoinGameActivity extends AppCompatActivity {
         activeSequentialScoreDialog = null;
     }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        ChristmasJinglePlayer.stop(this);
+    }
+
+    /** Covers rounds finished here (edit mode) and rounds arriving live from another device (view mode). */
+    private void playJingleIfNewRoundCompleted(com.example.rummypulse.data.GameData gameData) {
+        if (gameData.getPlayers() == null || gameData.getPlayers().isEmpty()) {
+            return;
+        }
+        int completedRounds = findLastCompletedRound(gameData);
+        if (lastObservedCompletedRound >= 0 && completedRounds > lastObservedCompletedRound) {
+            ChristmasJinglePlayer.playFor(this, this, ROUND_COMPLETE_JINGLE_MS);
+        }
+        lastObservedCompletedRound = completedRounds;
+    }
+
     /** Cancels legacy delayed writes; durable operations are already stored in Room. */
     private void flushPendingGameSave() {
         cancelPendingGameSave();
@@ -1633,6 +1655,7 @@ public class JoinGameActivity extends AppCompatActivity {
                 } else if (restoringPendingRounds) {
                     restoringPendingRounds = false;
                 }
+                playJingleIfNewRoundCompleted(gameData);
                 refreshViewRequestsSection();
                 displayGameData(gameData);
                 refreshPendingOperationMarkers();
