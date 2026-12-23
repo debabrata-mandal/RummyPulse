@@ -407,6 +407,7 @@ final class GameOperationRemoteApplier {
                 gameData,
                 auth == null ? null : auth.getCreatorUserId(),
                 auth == null ? null : auth.getActiveEditorUserId()));
+        summary.put(GameAuth.FIELD_LAST_EDITED_AT, FieldValue.serverTimestamp());
         return summary;
     }
 }

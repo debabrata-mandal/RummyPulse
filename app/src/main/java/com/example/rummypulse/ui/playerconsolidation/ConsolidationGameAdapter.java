@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.rummypulse.utils.ProfileAvatarLoader;
 import com.example.rummypulse.R;
 import com.example.rummypulse.ui.home.GameItem;
+import com.example.rummypulse.utils.EditTimeFormatter;
 import com.example.rummypulse.utils.GameAttributionFormatter;
 import com.google.android.material.card.MaterialCardView;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -84,9 +85,13 @@ public class ConsolidationGameAdapter extends RecyclerView.Adapter<Consolidation
         holder.creatorEditorLineText.setText(
                 GameAttributionFormatter.formatCreatorEditorLine(holder.itemView.getContext(), item));
 
-        holder.createdTimeText.setText(holder.itemView.getContext().getString(
-                R.string.player_consolidation_started,
-                formatCreationTime(item.getCreationDateTime())));
+        String edited = EditTimeFormatter.startedAndEditedLine(
+                item.getCreationDateTime(), item.getLastEditedAtMillis());
+        holder.createdTimeText.setText(edited != null
+                ? edited
+                : holder.itemView.getContext().getString(
+                        R.string.player_consolidation_started,
+                        formatCreationTime(item.getCreationDateTime())));
 
         holder.checkbox.setChecked(isSelected);
         int strokeColor = ContextCompat.getColor(holder.itemView.getContext(),

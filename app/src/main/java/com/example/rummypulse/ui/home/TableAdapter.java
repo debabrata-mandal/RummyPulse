@@ -26,6 +26,7 @@ import com.example.rummypulse.R;
 import com.example.rummypulse.data.AppUser;
 import com.example.rummypulse.data.Player;
 import com.example.rummypulse.ui.playerconsolidation.PlayerGamePointsCalculator;
+import com.example.rummypulse.utils.EditTimeFormatter;
 import com.example.rummypulse.utils.GameAttributionFormatter;
 import com.example.rummypulse.utils.ProfileAvatarBinder;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -340,7 +341,11 @@ public class TableAdapter extends RecyclerView.Adapter<TableAdapter.TableViewHol
         if (when.isEmpty()) {
             when = "unknown date";
         }
-        return GameAttributionFormatter.formatCreatorEditorPlainText(item) + " · started " + when;
+        String summary = GameAttributionFormatter.formatCreatorEditorPlainText(item) + " · started " + when;
+        if (item.getLastEditedAtMillis() > 0L) {
+            summary += " · edited " + EditTimeFormatter.relative(item.getLastEditedAtMillis());
+        }
+        return summary;
     }
 
     private static String formatDateTime(String dateTime) {

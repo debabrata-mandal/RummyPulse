@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.rummypulse.R;
 import com.example.rummypulse.data.GameDefaultsRepository;
 import com.example.rummypulse.ui.home.GameItem;
+import com.example.rummypulse.utils.EditTimeFormatter;
 import com.example.rummypulse.utils.GameAttributionFormatter;
 
 import com.example.rummypulse.utils.UserProfileIndex;
@@ -125,8 +126,7 @@ public class DashboardGameAdapter extends RecyclerView.Adapter<DashboardGameAdap
         
         // If this is a partial update for time only
         if (!payloads.isEmpty() && payloads.contains("time_update")) {
-            holder.createdTimeText.setText(holder.itemView.getContext().getString(
-                    R.string.player_consolidation_started, formatDateTime(item.getCreationDateTime())));
+            holder.createdTimeText.setText(buildTimeLine(holder.itemView.getContext(), item));
             return;
         }
         
@@ -226,9 +226,8 @@ public class DashboardGameAdapter extends RecyclerView.Adapter<DashboardGameAdap
         // Set Board Adjustment percentage
         holder.boardAdjustmentText.setText(item.getBoardAdjustmentPercentage());
         
-        // Set created time
-        holder.createdTimeText.setText(holder.itemView.getContext().getString(
-                R.string.player_consolidation_started, formatDateTime(item.getCreationDateTime())));
+        // Set created time, plus the last edit when the game has been edited
+        holder.createdTimeText.setText(buildTimeLine(holder.itemView.getContext(), item));
         
         // Creator ownership and current/last editor are separate identities.
         holder.creatorSection.setVisibility(View.VISIBLE);
@@ -272,6 +271,16 @@ public class DashboardGameAdapter extends RecyclerView.Adapter<DashboardGameAdap
     @Override
     public int getItemCount() {
         return gameItems.size();
+    }
+
+    private String buildTimeLine(Context context, GameItem item) {
+        String edited = EditTimeFormatter.startedAndEditedLine(
+                item.getCreationDateTime(), item.getLastEditedAtMillis());
+        if (edited != null) {
+            return edited;
+        }
+        return context.getString(
+                R.string.player_consolidation_started, formatDateTime(item.getCreationDateTime()));
     }
 
     private String formatDateTime(String dateTime) {

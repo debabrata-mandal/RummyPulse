@@ -843,6 +843,7 @@ public class GameRepository {
                     "—",
                     gameData.getPlayers()
             );
+            item.setLastEditedAtMillis(System.currentTimeMillis());
             gameItemsMap.put(gameId, item);
         } else {
             GameItem updated = new GameItem(
@@ -866,6 +867,8 @@ public class GameRepository {
             updated.setGameDisplayName(item.getGameDisplayName());
             updated.setMyViewAccessStatus(item.getMyViewAccessStatus());
             copyViewApprovalCounts(item, updated);
+            updated.setLastEditedAtMillis(
+                    Math.max(item.getLastEditedAtMillis(), System.currentTimeMillis()));
             gameItemsMap.put(gameId, updated);
         }
         markLocalDashboardUpdated(gameId);
@@ -1499,7 +1502,27 @@ public class GameRepository {
             item.setHasActiveEditor(activeEditorUserId != null && !activeEditorUserId.trim().isEmpty());
             applyAccountIdentity(item);
         }
+        applyLastEditedAt(item, auth);
         return item;
+    }
+
+    /**
+     * Keeps the newest known edit time. A pending server timestamp reads as null and a row built
+     * from an earlier fetch may lag a local save, so neither may move the time backwards.
+     */
+    private void applyLastEditedAt(@Nullable GameItem item, @Nullable GameAuth auth) {
+        if (item == null) {
+            return;
+        }
+        long newest = item.getLastEditedAtMillis();
+        if (auth != null && auth.getLastEditedAt() != null) {
+            newest = Math.max(newest, auth.getLastEditedAt().toDate().getTime());
+        }
+        GameItem existing = item.getGameId() == null ? null : gameItemsMap.get(item.getGameId());
+        if (existing != null && existing != item) {
+            newest = Math.max(newest, existing.getLastEditedAtMillis());
+        }
+        item.setLastEditedAtMillis(newest);
     }
 
     private void applyAccountIdentity(@Nullable GameItem item) {
@@ -1874,7 +1897,10 @@ public class GameRepository {
                     "data.gameStatus", newStatus,
                     "lastUpdated", com.google.firebase.firestore.FieldValue.serverTimestamp(),
                     "revision", (revision == null ? 0L : revision) + 1L);
-            transaction.update(gameRef, "dashboardGameStatus", newStatus);
+            transaction.update(gameRef,
+                    "dashboardGameStatus", newStatus,
+                    GameAuth.FIELD_LAST_EDITED_AT,
+                    com.google.firebase.firestore.FieldValue.serverTimestamp());
             return null;
         }).addOnSuccessListener(ignored -> loadAllGames())
                 .addOnFailureListener(e -> errorLiveData.setValue(
@@ -1914,6 +1940,8 @@ public class GameRepository {
             Map<String, Object> dashboard = new HashMap<>();
             dashboard.put("dashboardGamePointFactor", gamePointFactor);
             dashboard.put("dashboardBoardAdjustmentPercent", boardAdjustmentPercent);
+            dashboard.put(GameAuth.FIELD_LAST_EDITED_AT,
+                    com.google.firebase.firestore.FieldValue.serverTimestamp());
             transaction.update(gameRef, dashboard);
             return null;
         }).addOnSuccessListener(ignored -> {

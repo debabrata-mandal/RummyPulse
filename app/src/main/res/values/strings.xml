@@ -344,6 +344,7 @@
     <string name="player_consolidation_total_board_points">Board Points</string>
     <string name="player_consolidation_net_player_balance">Player Final total</string>
     <string name="player_consolidation_started">Started %1$s</string>
+    <string name="game_last_edited">Edited %1$s</string>
     <string name="player_consolidation_creator_photo">Game creator photo</string>
 
     <!-- Game defaults (Firestore gameDefaults_v2/config) -->

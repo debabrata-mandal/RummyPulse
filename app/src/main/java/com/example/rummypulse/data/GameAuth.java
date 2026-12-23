@@ -23,6 +23,10 @@ public class GameAuth {
     private String dashboardGameStatus;
     /** Linked players plus creator and active editor; see {@link GameMembership}. */
     private java.util.List<String> memberUserIds;
+    /** Server time of the last saved game change; absent until the game is first edited. */
+    private Timestamp lastEditedAt;
+
+    public static final String FIELD_LAST_EDITED_AT = "lastEditedAt";
 
     public GameAuth() {
         // Default constructor required for Firestore
@@ -164,6 +168,14 @@ public class GameAuth {
 
     public void setMemberUserIds(java.util.List<String> memberUserIds) {
         this.memberUserIds = memberUserIds;
+    }
+
+    public Timestamp getLastEditedAt() {
+        return lastEditedAt;
+    }
+
+    public void setLastEditedAt(Timestamp lastEditedAt) {
+        this.lastEditedAt = lastEditedAt;
     }
 
     public boolean hasDashboardSummary() {

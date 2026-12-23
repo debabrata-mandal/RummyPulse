@@ -30,6 +30,8 @@ public class GameItem {
     private int pendingViewRequestCount;
     private int approvedViewRequestCount;
     private int rejectedViewRequestCount;
+    /** Epoch millis of the last saved change, or 0 when the game has never been edited. */
+    private long lastEditedAtMillis;
     private List<Player> players;
 
     public GameItem() {
@@ -137,6 +139,7 @@ public class GameItem {
     public int getPendingViewRequestCount() { return pendingViewRequestCount; }
     public int getApprovedViewRequestCount() { return approvedViewRequestCount; }
     public int getRejectedViewRequestCount() { return rejectedViewRequestCount; }
+    public long getLastEditedAtMillis() { return lastEditedAtMillis; }
 
     public boolean isViewAccessPending() {
         return "requested".equalsIgnoreCase(myViewAccessStatus);
@@ -184,6 +187,7 @@ public class GameItem {
     public void setPendingViewRequestCount(int pendingViewRequestCount) { this.pendingViewRequestCount = Math.max(0, pendingViewRequestCount); }
     public void setApprovedViewRequestCount(int approvedViewRequestCount) { this.approvedViewRequestCount = Math.max(0, approvedViewRequestCount); }
     public void setRejectedViewRequestCount(int rejectedViewRequestCount) { this.rejectedViewRequestCount = Math.max(0, rejectedViewRequestCount); }
+    public void setLastEditedAtMillis(long lastEditedAtMillis) { this.lastEditedAtMillis = Math.max(0L, lastEditedAtMillis); }
     public void setPlayers(List<Player> players) { this.players = players; }
 
     public boolean hasViewRequestCounts() {

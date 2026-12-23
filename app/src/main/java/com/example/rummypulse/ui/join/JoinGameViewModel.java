@@ -4,6 +4,7 @@ import android.app.Application;
 import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -126,6 +127,7 @@ public class JoinGameViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> copyGameInProgress = new MutableLiveData<>(false);
     private final MutableLiveData<String> copiedGameId = new MutableLiveData<>();
     private final MutableLiveData<String> copyGameError = new MutableLiveData<>();
+    private final MutableLiveData<Long> lastEditedAtMillis = new MutableLiveData<>(0L);
 
     private ListenerRegistration pendingViewRequestsListener;
     private String pendingViewRequestsGameId;
@@ -927,6 +929,7 @@ public class JoinGameViewModel extends AndroidViewModel {
                             if (wrapper != null && wrapper.getData() != null) {
                                 GameDataSchema.normalize(wrapper.getData());
                                 latestGameRevision = revisionOf(documentSnapshot);
+                                applyServerEditTime(documentSnapshot);
                                 gameData.setValue(wrapper.getData());
                             } else {
                                 errorMessage.setValue("Game data is corrupted. Please try again.");
@@ -1060,13 +1063,16 @@ public class JoinGameViewModel extends AndroidViewModel {
                     gameRef,
                     GameViewApprovalRepository.PENDING_VIEW_REQUESTS_FIELD
                             + "." + linkedUserId,
-                    mirroredApproval);
+                    mirroredApproval,
+                    GameAuth.FIELD_LAST_EDITED_AT,
+                    com.google.firebase.firestore.FieldValue.serverTimestamp());
             return new SavedGameData(
                     latestGameData, revisionOf(currentDataSnapshot) + 1L);
         }).addOnSuccessListener(saved -> {
             latestGameRevision = saved.revision;
             gameData.setValue(saved.gameData);
             gameRepository.updateLocalDashboardFromGameData(gameId, saved.gameData);
+            markEditedNow();
             callback.onSuccess();
         }).addOnFailureListener(error -> {
             String message = error.getMessage();
@@ -1142,13 +1148,16 @@ public class JoinGameViewModel extends AndroidViewModel {
                     gameRef,
                     GameViewApprovalRepository.PENDING_VIEW_REQUESTS_FIELD
                             + "." + linkedUserId,
-                    com.google.firebase.firestore.FieldValue.delete());
+                    com.google.firebase.firestore.FieldValue.delete(),
+                    GameAuth.FIELD_LAST_EDITED_AT,
+                    com.google.firebase.firestore.FieldValue.serverTimestamp());
             return new SavedGameData(
                     latestGameData, revisionOf(dataSnapshot) + 1L);
         }).addOnSuccessListener(saved -> {
             latestGameRevision = saved.revision;
             gameData.setValue(saved.gameData);
             gameRepository.updateLocalDashboardFromGameData(gameId, saved.gameData);
+            markEditedNow();
             callback.onSuccess();
         }).addOnFailureListener(error -> {
             String message = error.getMessage();
@@ -1226,6 +1235,7 @@ public class JoinGameViewModel extends AndroidViewModel {
             latestGameRevision = saved.revision;
             gameData.setValue(saved.gameData);
             gameRepository.updateLocalDashboardFromGameData(gameId, saved.gameData);
+            markEditedNow();
             callback.onSuccess();
         }).addOnFailureListener(error -> {
             roundSaveInProgress = false;
@@ -1346,6 +1356,7 @@ public class JoinGameViewModel extends AndroidViewModel {
             latestGameRevision = saved.revision;
             gameData.setValue(saved.gameData);
             gameRepository.updateLocalDashboardFromGameData(gameId, saved.gameData);
+            markEditedNow();
             callback.onSuccess();
         }).addOnFailureListener(error -> callback.onError(error.getMessage() == null
                 ? "Recovery failed without changing the game." : error.getMessage()));
@@ -1420,6 +1431,8 @@ public class JoinGameViewModel extends AndroidViewModel {
         String status = gameData.getGameStatus();
         summary.put("dashboardGameStatus",
                 status != null && !status.trim().isEmpty() ? status.trim() : "R1");
+        summary.put(GameAuth.FIELD_LAST_EDITED_AT,
+                com.google.firebase.firestore.FieldValue.serverTimestamp());
         return summary;
     }
 
@@ -1452,6 +1465,7 @@ public class JoinGameViewModel extends AndroidViewModel {
                                     return;
                                 }
                                 latestGameRevision = incomingRevision;
+                                applyServerEditTime(documentSnapshot);
                                 gameData.setValue(wrapper.getData());
                             } else {
                                 errorMessage.setValue("Game data is corrupted. Please try again.");
@@ -1489,6 +1503,38 @@ public class JoinGameViewModel extends AndroidViewModel {
     private static long revisionOf(DocumentSnapshot snapshot) {
         Long revision = snapshot == null ? null : snapshot.getLong("revision");
         return revision == null || revision < 0 ? 0L : revision;
+    }
+
+    /** Epoch millis of the last saved change to this game, or 0 when it has never been edited. */
+    public LiveData<Long> getLastEditedAtMillis() {
+        return lastEditedAtMillis;
+    }
+
+    /**
+     * Reads the edit time from a {@code gameData_v2} snapshot. Creation writes revision 1, so only
+     * later revisions count as edits. The newest known time wins, so a stale read cannot rewind it.
+     */
+    public void applyServerEditTime(@Nullable DocumentSnapshot dataSnapshot) {
+        if (dataSnapshot == null || revisionOf(dataSnapshot) <= 1L) {
+            return;
+        }
+        com.google.firebase.Timestamp lastUpdated = dataSnapshot.getTimestamp("lastUpdated");
+        if (lastUpdated != null) {
+            advanceLastEditedAt(lastUpdated.toDate().getTime());
+        }
+    }
+
+    /** Records a change saved from this device. */
+    public void markEditedNow() {
+        advanceLastEditedAt(System.currentTimeMillis());
+    }
+
+    private void advanceLastEditedAt(long millis) {
+        Long current = lastEditedAtMillis.getValue();
+        long known = current == null ? 0L : current;
+        if (millis > known) {
+            lastEditedAtMillis.setValue(millis);
+        }
     }
 
     private static final class SavedGameData {

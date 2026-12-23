@@ -456,6 +456,7 @@ exports.adminUpdateGamePlayerMapping = onCall(PROFILE_CALLABLE_OPTIONS, async (r
     transaction.update(gameRef, {
       memberUserIds: Array.from(memberUserIds),
       dashboardNumPlayers: Object.keys(players).length,
+      lastEditedAt: FieldValue.serverTimestamp(),
     });
     if (previousUserId && previousUserId !== userId) {
       transaction.delete(database.collection(VIEW_APPROVAL_COLLECTION)

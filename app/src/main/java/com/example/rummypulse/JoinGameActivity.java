@@ -65,6 +65,7 @@ import com.example.rummypulse.ui.join.PlayerRoundStatistics;
 import com.example.rummypulse.ui.join.PlayerRoundStatisticsCalculator;
 import com.example.rummypulse.ui.join.RoundSegmentBar;
 import com.example.rummypulse.utils.DisplayNameUtils;
+import com.example.rummypulse.utils.EditTimeFormatter;
 import com.example.rummypulse.utils.CurrentUserProfileSession;
 import com.example.rummypulse.utils.ModernToast;
 import com.example.rummypulse.utils.ProfileAvatarBinder;
@@ -962,6 +963,9 @@ public class JoinGameActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (binding != null) {
+            binding.textGameEditedHeader.removeCallbacks(editedHeaderTicker);
+        }
         AppUserRepository.removeDirectoryChangeListener(directoryChangeListener);
         
         // Clean up Firestore listener to prevent memory leaks
@@ -1096,6 +1100,31 @@ public class JoinGameActivity extends AppCompatActivity {
             releaseEditAccessAfterCopy = false;
             ModernToast.error(this, message);
         });
+        viewModel.getLastEditedAtMillis().observe(this, millis -> applyEditedHeaderText());
+    }
+
+    private static final long EDITED_HEADER_REFRESH_MS = 60_000L;
+
+    private final Runnable editedHeaderTicker = new Runnable() {
+        @Override
+        public void run() {
+            applyEditedHeaderText();
+        }
+    };
+
+    /** Toolbar line under the title: "Edited 10 min ago", hidden until the game has been edited. */
+    private void applyEditedHeaderText() {
+        TextView editedHeader = binding.textGameEditedHeader;
+        editedHeader.removeCallbacks(editedHeaderTicker);
+        Long millis = viewModel.getLastEditedAtMillis().getValue();
+        if (millis == null || millis <= 0L) {
+            editedHeader.setVisibility(View.GONE);
+            return;
+        }
+        editedHeader.setText(getString(
+                R.string.game_last_edited, EditTimeFormatter.relative(millis)));
+        editedHeader.setVisibility(View.VISIBLE);
+        editedHeader.postDelayed(editedHeaderTicker, EDITED_HEADER_REFRESH_MS);
     }
 
     private void openCopiedGameAndClose(String newGameId) {
@@ -5085,6 +5114,7 @@ public class JoinGameActivity extends AppCompatActivity {
                             activeRoundScoreDraft = null;
                             applyingProjectedGameState = true;
                             viewModel.updateGameData(projected);
+                            viewModel.markEditedNow();
                             dialog.dismiss();
                             saveInProgress[0] = false;
                             updateStandings(projected);
@@ -6305,6 +6335,7 @@ public class JoinGameActivity extends AppCompatActivity {
                     public void onStored(com.example.rummypulse.data.GameData projected) {
                         applyingProjectedGameState = true;
                         viewModel.updateGameData(projected);
+                        viewModel.markEditedNow();
                         refreshPendingOperationMarkers();
                         if (onStored != null) {
                             onStored.run();
@@ -6503,6 +6534,8 @@ public class JoinGameActivity extends AppCompatActivity {
                             return;
                         }
                         
+                        viewModel.applyServerEditTime(documentSnapshot);
+
                         // The actual game data is nested inside the 'data' field
                         Object dataField = documentSnapshot.get("data");
                         if (dataField instanceof java.util.Map) {
@@ -6871,6 +6904,7 @@ public class JoinGameActivity extends AppCompatActivity {
                             removePendingRound(patch);
                             applyingProjectedGameState = true;
                             viewModel.updateGameData(projected);
+                            viewModel.markEditedNow();
                         }
 
                         @Override
@@ -7134,6 +7168,7 @@ public class JoinGameActivity extends AppCompatActivity {
                             runOnUiThread(() -> {
                                 if (gameData != null && gameData.getPlayers() != null && !gameData.getPlayers().isEmpty()) {
                                     System.out.println("Updating UI with fresh server data");
+                                    viewModel.applyServerEditTime(documentSnapshot);
                                     long revision =
                                             documentSnapshot.getLong("revision") == null
                                                     ? 0L
