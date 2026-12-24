@@ -479,6 +479,7 @@ public final class GameOperationRepository {
             PendingGameOperation existing =
                     dao.getLatestPending(gameId, type.name(), playerId);
             if (existing != null
+                    && isLastQueued(dao, gameId, existing)
                     && dao.replacePendingPayload(existing.operationId, payloadJson) == 1) {
                 existing.payloadJson = payloadJson;
                 return existing;
@@ -488,7 +489,7 @@ public final class GameOperationRepository {
         if (type == GameOperationType.UPDATE_SCORE) {
             PendingGameOperation existing =
                     dao.getLatestPending(gameId, type.name(), null);
-            if (existing != null) {
+            if (existing != null && isLastQueued(dao, gameId, existing)) {
                 GameOperationPayload previous =
                         GSON.fromJson(existing.payloadJson, GameOperationPayload.class);
                 GameOperationPayload incoming =
@@ -519,6 +520,18 @@ public final class GameOperationRepository {
                 System.currentTimeMillis());
         dao.insertOperation(operation);
         return operation;
+    }
+
+    /**
+     * Coalescing rewrites an earlier operation in place, so the new edit would run before every
+     * operation queued after it (for example an added player it references). Only merge into
+     * the operation that is still the tail of the queue.
+     */
+    private static boolean isLastQueued(
+            GameOperationDao dao, String gameId, PendingGameOperation candidate) {
+        List<PendingGameOperation> active = dao.getActiveOperations(gameId);
+        return !active.isEmpty()
+                && candidate.operationId.equals(active.get(active.size() - 1).operationId);
     }
 
     private static boolean isReplaceable(GameOperationType type) {

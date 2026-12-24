@@ -206,6 +206,9 @@ public class GameItem {
     }
 
     public double getGamePointFactorAsDouble() {
+        if (gamePointFactor == null) {
+            return 0.0;
+        }
         try {
             return Double.parseDouble(gamePointFactor);
         } catch (NumberFormatException e) {
@@ -214,6 +217,9 @@ public class GameItem {
     }
 
     public double getBoardPointsAsDouble() {
+        if (boardPoints == null) {
+            return 0.0;
+        }
         try {
             return Double.parseDouble(boardPoints);
         } catch (NumberFormatException e) {

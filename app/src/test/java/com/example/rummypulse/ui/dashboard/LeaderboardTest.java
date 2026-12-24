@@ -2,6 +2,7 @@ package com.example.rummypulse.ui.dashboard;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 
 import com.example.rummypulse.data.PlayerStats;
@@ -320,6 +321,79 @@ public class LeaderboardTest {
         Leaderboard shortBoard = Leaderboard.withShortDisplayNames(board, accountNames);
 
         assertEquals("Bob S", shortBoard.getTop().get(0).getDisplayName());
+    }
+
+    @Test
+    public void withShortDisplayNames_shortensStoredNameAndKeepsRankAndFlags() {
+        Leaderboard board = leaderboard(
+                Arrays.asList(
+                        scored("u1", "Alice Marie Jones", 4, 3, 900),
+                        scored("u2", "Bob Smith", 4, 1, 100),
+                        scored("u3", "Cara", 4, 0, -50)),
+                StatsPeriod.ALL_TIME,
+                "u3");
+
+        Leaderboard shortBoard = Leaderboard.withShortDisplayNames(board, null);
+
+        assertEquals(Arrays.asList("Alice J", "Bob S"), namesOf(shortBoard.getTop()));
+        LeaderboardEntry cara = shortBoard.getBottom().get(0);
+        assertEquals("Cara", cara.getDisplayName());
+        assertEquals(3, cara.getRank());
+        assertTrue(cara.isCurrentUser());
+        assertEquals(-50, cara.getFinalGamePoints(), 0);
+        assertEquals(3, shortBoard.getRankedPlayers());
+    }
+
+    @Test
+    public void withShortDisplayNames_nullOrEmptyBoardsNeverReturnNull() {
+        Leaderboard empty = Leaderboard.empty();
+
+        assertTrue(Leaderboard.withShortDisplayNames(null, new HashMap<>()).isEmpty());
+        assertSame(empty, Leaderboard.withShortDisplayNames(empty, null));
+    }
+
+    @Test
+    public void rankAll_unnamedPlayersFallBackToPlayerLabel() {
+        PlayerStats stats = new PlayerStats();
+        stats.setUserId("no-name-uid");
+        stats.setAllTime(new PlayerStats.Bucket(2, 1, 40, 0, 0));
+
+        List<LeaderboardEntry> ranked = rankAll(
+                Collections.singletonList(stats), StatsPeriod.ALL_TIME, null);
+
+        assertEquals("Player", ranked.get(0).getDisplayName());
+    }
+
+    @Test
+    public void rankAll_skipsNullStatsAndStatsWithoutUserId() {
+        PlayerStats anonymous = new PlayerStats();
+        anonymous.setAllTime(new PlayerStats.Bucket(3, 3, 500, 0, 0));
+
+        List<LeaderboardEntry> ranked = rankAll(
+                Arrays.asList(null, anonymous, player("a", "Alice", 1, 10)),
+                StatsPeriod.ALL_TIME,
+                null);
+
+        assertEquals(Collections.singletonList("Alice"), namesOf(ranked));
+    }
+
+    @Test
+    public void netTiesBreakOnGamesPlayedBeforeName() {
+        List<PlayerStats> stats = Arrays.asList(
+                player("a", "Alice", 2, 100),
+                player("z", "Zed", 9, 100));
+
+        assertEquals(Arrays.asList("Zed", "Alice"),
+                namesOf(rankAll(stats, StatsPeriod.ALL_TIME, null)));
+    }
+
+    @Test
+    public void amountFormatter_roundsToWholeGamePointsHalfUp() {
+        assertEquals("+1 GP", LeaderboardAmountFormatter.formatSigned(0.5));
+        assertEquals("0 GP", LeaderboardAmountFormatter.formatSigned(0.49));
+        assertEquals("0 GP", LeaderboardAmountFormatter.formatSigned(-0.5));
+        assertEquals("-1 GP", LeaderboardAmountFormatter.formatSigned(-0.51));
+        assertEquals("-1,000 GP", LeaderboardAmountFormatter.formatSigned(-999.6));
     }
 
     @Test

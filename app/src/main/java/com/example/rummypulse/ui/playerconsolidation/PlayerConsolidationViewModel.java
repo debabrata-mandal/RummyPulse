@@ -370,7 +370,7 @@ public class PlayerConsolidationViewModel extends ViewModel {
 
     public boolean applyTransfer(String fromGroupId, String toGroupId, double amount,
                                  @Nullable String reason) {
-        if (amount <= 0 || isNullOrEmpty(fromGroupId) || isNullOrEmpty(toGroupId)
+        if (!Double.isFinite(amount) || amount <= 0 || isNullOrEmpty(fromGroupId) || isNullOrEmpty(toGroupId)
                 || fromGroupId.equals(toGroupId)) {
             return false;
         }
@@ -500,21 +500,26 @@ public class PlayerConsolidationViewModel extends ViewModel {
 
     public void resetConsolidation(List<GameItem> selectedGames) {
         Set<String> validSelectedIds = new HashSet<>();
+        List<GameItem> nonNullGames = new ArrayList<>();
         if (selectedGames != null) {
             for (GameItem game : selectedGames) {
-                if (game != null && game.getGameId() != null) {
+                if (game == null) {
+                    continue;
+                }
+                nonNullGames.add(game);
+                if (game.getGameId() != null) {
                     validSelectedIds.add(game.getGameId());
                 }
             }
         }
         selectedGameIds.setValue(validSelectedIds);
         List<ConsolidatedPlayerGroup> groups =
-                PlayerConsolidationEngine.buildInitialGroups(selectedGames, displayNameByUserId);
+                PlayerConsolidationEngine.buildInitialGroups(nonNullGames, displayNameByUserId);
         selectedEntryIds.setValue(new HashSet<>());
         groupSelectionOrder.clear();
         balanceAdjustments.setValue(new ArrayList<>());
         mappingsConfirmed.setValue(false);
-        lastSelectedGamesContentHash = computeSelectedGamesContentHash(selectedGames);
+        lastSelectedGamesContentHash = computeSelectedGamesContentHash(nonNullGames);
         playerGroups.setValue(groups);
         publishDerivedLists(groups);
     }

@@ -2,6 +2,7 @@ package com.example.rummypulse.ui.playerconsolidation;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 
@@ -9,6 +10,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.lifecycle.MutableLiveData;
 
 import com.example.rummypulse.data.GameRepository;
+import com.example.rummypulse.data.Player;
 import com.example.rummypulse.ui.home.GameItem;
 
 import org.junit.Before;
@@ -16,8 +18,10 @@ import org.junit.Rule;
 import org.junit.Test;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -298,5 +302,246 @@ public class PlayerConsolidationViewModelTest {
         assertEquals(0, alice.getNetAdjustment(), 0.001);
         assertEquals(0, bob.getNetAdjustment(), 0.001);
         assertTrue(viewModel.getBalanceAdjustments().getValue().isEmpty());
+    }
+
+    // ── applyTransfer validation and side effects ─────────────────────────────
+
+    @Test
+    public void applyTransfer_rejectsInvalidRequestsWithoutChangingBalances() throws Exception {
+        ConsolidatedPlayerGroup alice = group("grp1", "Alice", entry("e1", "g1", "Alice"));
+        ConsolidatedPlayerGroup bob = group("grp2", "Bob", entry("e2", "g1", "Bob"));
+        injectPlayerGroups(Arrays.asList(alice, bob));
+
+        assertFalse(viewModel.applyTransfer("grp1", "grp2", 0, null));
+        assertFalse(viewModel.applyTransfer("grp1", "grp2", -5, null));
+        assertFalse(viewModel.applyTransfer("grp1", "grp2", Double.NaN, null));
+        assertFalse(viewModel.applyTransfer("grp1", "grp2", Double.POSITIVE_INFINITY, null));
+        assertFalse(viewModel.applyTransfer(null, "grp2", 5, null));
+        assertFalse(viewModel.applyTransfer("grp1", "", 5, null));
+        assertFalse(viewModel.applyTransfer("grp1", "grp1", 5, null));
+        assertFalse(viewModel.applyTransfer("grp1", "missing", 5, null));
+
+        assertEquals(0, alice.getNetAdjustment(), 0);
+        assertEquals(0, bob.getNetAdjustment(), 0);
+        assertTrue(viewModel.getBalanceAdjustments().getValue().isEmpty());
+    }
+
+    @Test
+    public void applyTransfer_recordsTrimmedReasonAndClearsSelection() throws Exception {
+        ConsolidatedPlayerGroup alice = group("grp1", "Alice", entry("e1", "g1", "Alice"));
+        ConsolidatedPlayerGroup bob = group("grp2", "Bob", entry("e2", "g1", "Bob"));
+        injectPlayerGroups(Arrays.asList(alice, bob));
+        viewModel.toggleGroupSelection(alice);
+        viewModel.toggleGroupSelection(bob);
+
+        viewModel.applyTransfer("grp2", "grp1", 12.5, "  missed round  ");
+        viewModel.applyTransfer("grp1", "grp2", 2.5, null);
+
+        List<BalanceAdjustment> adjustments = viewModel.getBalanceAdjustments().getValue();
+        assertEquals(2, adjustments.size());
+        assertEquals("missed round", adjustments.get(0).getReason());
+        assertEquals("Bob", adjustments.get(0).getFromName());
+        assertEquals("Alice", adjustments.get(0).getToName());
+        assertEquals("", adjustments.get(1).getReason());
+        assertEquals(10, alice.getNetAdjustment(), 1e-9);
+        assertEquals(-10, bob.getNetAdjustment(), 1e-9);
+        assertEquals(0, viewModel.getSelectedEntryCount());
+    }
+
+    @Test
+    public void deleteAdjustment_ignoresUnknownIds() throws Exception {
+        ConsolidatedPlayerGroup alice = group("grp1", "Alice", entry("e1", "g1", "Alice"));
+        ConsolidatedPlayerGroup bob = group("grp2", "Bob", entry("e2", "g1", "Bob"));
+        injectPlayerGroups(Arrays.asList(alice, bob));
+        viewModel.applyTransfer("grp1", "grp2", 8, "");
+
+        viewModel.deleteAdjustment("not-an-adjustment");
+        viewModel.deleteAdjustment(null);
+
+        assertEquals(-8, alice.getNetAdjustment(), 1e-9);
+        assertEquals(1, viewModel.getBalanceAdjustments().getValue().size());
+    }
+
+    // ── transfer defaults follow selection order ──────────────────────────────
+
+    @Test
+    public void defaultTransferDirection_followsOrderGroupsWereSelected() throws Exception {
+        ConsolidatedPlayerGroup alice = group("grp1", "Alice", entry("e1", "g1", "Alice"));
+        ConsolidatedPlayerGroup bob = group("grp2", "Bob", entry("e2", "g1", "Bob"));
+        injectPlayerGroups(Arrays.asList(alice, bob));
+
+        viewModel.toggleGroupSelection(bob);
+        viewModel.toggleGroupSelection(alice);
+
+        assertTrue(viewModel.canTransferBetweenSelected());
+        assertEquals("grp2", viewModel.getDefaultTransferFromGroup().getGroupId());
+        assertEquals("grp1", viewModel.getDefaultTransferToGroup().getGroupId());
+
+        viewModel.toggleGroupSelection(bob);
+        viewModel.toggleGroupSelection(bob);
+
+        assertEquals("grp1", viewModel.getDefaultTransferFromGroup().getGroupId());
+        assertEquals("grp2", viewModel.getDefaultTransferToGroup().getGroupId());
+    }
+
+    @Test
+    public void transferNeedsExactlyTwoFullySelectedGroups() throws Exception {
+        ConsolidatedPlayerGroup alice = group("grp1", "Alice", entry("e1", "g1", "Alice"));
+        ConsolidatedPlayerGroup bob = group("grp2", "Bob", entry("e2", "g1", "Bob"));
+        ConsolidatedPlayerGroup cara = group("grp3", "Cara", entry("e3", "g1", "Cara"));
+        injectPlayerGroups(Arrays.asList(alice, bob, cara));
+
+        viewModel.toggleGroupSelection(alice);
+        assertFalse(viewModel.canTransferBetweenSelected());
+        assertNull(viewModel.getDefaultTransferFromGroup());
+        assertNull(viewModel.getDefaultTransferToGroup());
+
+        viewModel.toggleGroupSelection(bob);
+        viewModel.toggleGroupSelection(cara);
+        assertFalse(viewModel.canTransferBetweenSelected());
+        assertNull(viewModel.getDefaultTransferFromGroup());
+    }
+
+    // ── selected names / merge / unlink ───────────────────────────────────────
+
+    @Test
+    public void getSelectedEntryNames_listsSelectedMembersInGroupOrder() throws Exception {
+        ConsolidatedPlayerGroup first = group("grp1", "Alice",
+                entry("e1", "g1", "Alice"), entry("e2", "g2", "Ali"));
+        ConsolidatedPlayerGroup second = group("grp2", "Bob", entry("e3", "g1", "Bob"));
+        injectPlayerGroups(Arrays.asList(first, second));
+
+        viewModel.toggleGroupSelection(second);
+        viewModel.toggleGroupSelection(first);
+
+        assertEquals(Arrays.asList("Alice", "Ali", "Bob"), viewModel.getSelectedEntryNames());
+    }
+
+    @Test
+    public void mergeSelectedPlayers_linksSelectionAndRequiresMappingReconfirmation() throws Exception {
+        ConsolidatedPlayerGroup zed = group("grp1", "Zed", entry("e1", "g1", "Zed"));
+        ConsolidatedPlayerGroup zeddy = group("grp2", "Zeddy", entry("e2", "g2", "Zeddy"));
+        ConsolidatedPlayerGroup bob = group("grp3", "Bob", entry("e3", "g1", "Bob"));
+        injectPlayerGroups(Arrays.asList(zed, zeddy, bob));
+        viewModel.confirmMappings();
+        viewModel.toggleGroupSelection(zed);
+        viewModel.toggleGroupSelection(zeddy);
+
+        viewModel.mergeSelectedPlayers("Zed Combined");
+
+        List<ConsolidatedPlayerGroup> groups = viewModel.getPlayerGroups().getValue();
+        assertEquals(2, groups.size());
+        assertEquals("Bob", groups.get(0).getDisplayName());
+        assertEquals("Zed Combined", groups.get(1).getDisplayName());
+        assertEquals(2, groups.get(1).getMembers().size());
+        assertFalse(viewModel.areMappingsConfirmed());
+        assertEquals(0, viewModel.getSelectedEntryCount());
+    }
+
+    @Test
+    public void mergeSelectedPlayers_needsAtLeastTwoSelectedEntries() throws Exception {
+        ConsolidatedPlayerGroup zed = group("grp1", "Zed", entry("e1", "g1", "Zed"));
+        ConsolidatedPlayerGroup bob = group("grp2", "Bob", entry("e2", "g1", "Bob"));
+        injectPlayerGroups(Arrays.asList(zed, bob));
+        viewModel.toggleGroupSelection(zed);
+
+        viewModel.mergeSelectedPlayers("Anything");
+
+        assertEquals(2, viewModel.getPlayerGroups().getValue().size());
+        assertEquals(1, viewModel.getSelectedEntryCount());
+    }
+
+    @Test
+    public void unlinkSelectedGroup_splitsMembersAndSharesTheirAdjustment() throws Exception {
+        ConsolidatedPlayerGroup linked = group("grp1", "Alice",
+                entry("e1", "g1", "Alice"), entry("e2", "g2", "Ali"));
+        linked.setNetAdjustment(30);
+        injectPlayerGroups(Collections.singletonList(linked));
+        viewModel.toggleGroupSelection(linked);
+
+        viewModel.unlinkSelectedGroup();
+
+        List<ConsolidatedPlayerGroup> groups = viewModel.getPlayerGroups().getValue();
+        assertEquals(2, groups.size());
+        assertEquals("Ali", groups.get(0).getDisplayName());
+        assertEquals("Alice", groups.get(1).getDisplayName());
+        assertEquals(15, groups.get(0).getNetAdjustment(), 1e-9);
+        assertEquals(15, groups.get(1).getNetAdjustment(), 1e-9);
+        assertEquals(0, viewModel.getSelectedEntryCount());
+    }
+
+    @Test
+    public void unlinkSelectedGroup_doesNothingWithoutAMultiMemberSelection() throws Exception {
+        ConsolidatedPlayerGroup linked = group("grp1", "Alice",
+                entry("e1", "g1", "Alice"), entry("e2", "g2", "Ali"));
+        injectPlayerGroups(Collections.singletonList(linked));
+
+        viewModel.unlinkSelectedGroup();
+
+        assertEquals(1, viewModel.getPlayerGroups().getValue().size());
+        assertNull(viewModel.getSelectedGroupForUnlink());
+    }
+
+    // ── refresh / reset ───────────────────────────────────────────────────────
+
+    @Test
+    public void refreshConsolidation_isSkippedBeforeConsolidationStarts() {
+        viewModel.toggleGameSelection("g1");
+
+        assertEquals(PlayerConsolidationViewModel.RefreshOutcome.SKIPPED,
+                viewModel.refreshConsolidationFromLatestGames(
+                        Collections.singletonList(gameItem("g1")), true));
+    }
+
+    @Test
+    public void resetConsolidation_rebuildsGroupsAndDiscardsCorrections() throws Exception {
+        ConsolidatedPlayerGroup alice = group("grp1", "Alice", entry("e1", "g1", "Alice"));
+        ConsolidatedPlayerGroup bob = group("grp2", "Bob", entry("e2", "g1", "Bob"));
+        injectPlayerGroups(Arrays.asList(alice, bob));
+        viewModel.applyTransfer("grp1", "grp2", 4, "");
+        viewModel.confirmMappings();
+
+        viewModel.resetConsolidation(Arrays.asList(
+                gameWithPlayers("g7", "Zoe", "Yan"), gameItem(null)));
+
+        List<ConsolidatedPlayerGroup> groups = viewModel.getPlayerGroups().getValue();
+        assertEquals(2, groups.size());
+        assertEquals("Yan", groups.get(0).getDisplayName());
+        assertEquals("Zoe", groups.get(1).getDisplayName());
+        assertEquals(0, groups.get(0).getNetAdjustment(), 0);
+        assertTrue(viewModel.getBalanceAdjustments().getValue().isEmpty());
+        assertFalse(viewModel.areMappingsConfirmed());
+        assertEquals(Collections.singleton("g7"), viewModel.getSelectedGameIds().getValue());
+    }
+
+    @Test
+    public void resetConsolidation_skipsNullGames() {
+        viewModel.resetConsolidation(Arrays.asList(
+                gameWithPlayers("g7", "Zoe"), null, gameWithPlayers("g8", "Yan")));
+
+        List<ConsolidatedPlayerGroup> groups = viewModel.getPlayerGroups().getValue();
+        assertEquals(2, groups.size());
+        assertEquals("Yan", groups.get(0).getDisplayName());
+        assertEquals("Zoe", groups.get(1).getDisplayName());
+        assertEquals(new HashSet<>(Arrays.asList("g7", "g8")),
+                viewModel.getSelectedGameIds().getValue());
+    }
+
+    private static ConsolidatedPlayerGroup group(
+            String groupId, String name, GamePlayerEntry... members) {
+        return new ConsolidatedPlayerGroup(groupId, name, Arrays.asList(members));
+    }
+
+    private static GameItem gameWithPlayers(String id, String... names) {
+        GameItem item = gameItem(id);
+        item.setGamePointFactor("1");
+        item.setBoardAdjustmentPercentage("0");
+        item.setBoardPoints("0");
+        List<Player> players = new ArrayList<>();
+        for (String name : names) {
+            players.add(new Player(name, Collections.singletonList(5), 1));
+        }
+        item.setPlayers(players);
+        return item;
     }
 }

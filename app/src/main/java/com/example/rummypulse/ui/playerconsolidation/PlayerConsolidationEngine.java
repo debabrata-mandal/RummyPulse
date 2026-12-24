@@ -125,7 +125,7 @@ public final class PlayerConsolidationEngine {
             List<ConsolidatedPlayerGroup> groups,
             Set<String> entryIdsToMerge,
             String displayName) {
-        if (entryIdsToMerge == null || entryIdsToMerge.size() < 2) {
+        if (groups == null || entryIdsToMerge == null || entryIdsToMerge.size() < 2) {
             return copyGroups(groups);
         }
 
@@ -377,6 +377,9 @@ public final class PlayerConsolidationEngine {
 
     private static List<ConsolidatedPlayerGroup> copyGroups(List<ConsolidatedPlayerGroup> groups) {
         List<ConsolidatedPlayerGroup> copy = new ArrayList<>();
+        if (groups == null) {
+            return copy;
+        }
         for (ConsolidatedPlayerGroup group : groups) {
             copy.add(copyGroup(group));
         }
