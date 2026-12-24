@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:centerColor="@color/view_violet_light"
+        android:endColor="@color/view_violet"
+        android:startColor="@color/view_violet"
+        android:type="sweep" />
+</shape>

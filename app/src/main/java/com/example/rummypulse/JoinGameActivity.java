@@ -5,6 +5,10 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
+import android.animation.ValueAnimator;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Bundle;
 import android.os.CountDownTimer;
 import android.text.SpannableString;
@@ -16,6 +20,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -30,6 +36,7 @@ import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.DrawableRes;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
@@ -63,6 +70,7 @@ import com.example.rummypulse.ui.join.GameRaceChartView;
 import com.example.rummypulse.ui.join.JoinGameViewModel;
 import com.example.rummypulse.ui.join.PlayerRoundStatistics;
 import com.example.rummypulse.ui.join.PlayerRoundStatisticsCalculator;
+import com.example.rummypulse.ui.join.RoundResultCalculator;
 import com.example.rummypulse.ui.join.RoundSegmentBar;
 import com.example.rummypulse.utils.ChristmasJinglePlayer;
 import com.example.rummypulse.utils.DisplayNameUtils;
@@ -159,6 +167,8 @@ public class JoinGameActivity extends AppCompatActivity {
     private static final long ROUND_COMPLETE_JINGLE_MS = 20_000L;
     /** Completed-round count from the last observed game state; -1 until the first load. */
     private int lastObservedCompletedRound = -1;
+    @Nullable
+    private Dialog roundResultDialog;
     
     // Bulk update detection
     private long lastScoreChangeTime = 0;
@@ -962,6 +972,7 @@ public class JoinGameActivity extends AppCompatActivity {
     protected void onStop() {
         super.onStop();
         ChristmasJinglePlayer.stop(this);
+        dismissRoundResultOverlay();
     }
 
     /** Covers rounds finished here (edit mode) and rounds arriving live from another device (view mode). */
@@ -972,8 +983,254 @@ public class JoinGameActivity extends AppCompatActivity {
         int completedRounds = findLastCompletedRound(gameData);
         if (lastObservedCompletedRound >= 0 && completedRounds > lastObservedCompletedRound) {
             ChristmasJinglePlayer.playFor(this, this, ROUND_COMPLETE_JINGLE_MS);
+            showRoundResultOverlay(gameData, completedRounds);
         }
         lastObservedCompletedRound = completedRounds;
+    }
+
+    /** Celebrates the signed-in player's score, game points and standing for the round just entered. */
+    private void showRoundResultOverlay(com.example.rummypulse.data.GameData gameData, int round1Based) {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        RoundResultCalculator.RoundResult result =
+                RoundResultCalculator.calculate(gameData, round1Based, currentUserId());
+        if (result == null) {
+            return;
+        }
+        dismissRoundResultOverlay();
+
+        View content = LayoutInflater.from(this).inflate(R.layout.dialog_round_result, null, false);
+        Dialog dialog = new Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+        dialog.setContentView(content);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT);
+        }
+
+        View card = content.findViewById(R.id.round_result_card);
+        View glow = content.findViewById(R.id.round_result_glow);
+        View avatarGroup = content.findViewById(R.id.round_result_avatar_group);
+        View hero = content.findViewById(R.id.round_result_hero);
+        View gpTile = content.findViewById(R.id.round_result_gp_tile);
+        View rankTile = content.findViewById(R.id.round_result_rank_tile);
+        TextView title = content.findViewById(R.id.round_result_title);
+        TextView name = content.findViewById(R.id.round_result_player_name);
+        TextView score = content.findViewById(R.id.round_result_score);
+        TextView outcome = content.findViewById(R.id.round_result_outcome);
+        TextView gp = content.findViewById(R.id.round_result_gp);
+        TextView gpChange = content.findViewById(R.id.round_result_gp_change);
+        TextView rank = content.findViewById(R.id.round_result_rank);
+        TextView rankBadge = content.findViewById(R.id.round_result_rank_badge);
+        TextView rankChange = content.findViewById(R.id.round_result_rank_change);
+        TextView tapHint = content.findViewById(R.id.round_result_tap_hint);
+
+        title.setText(getString(R.string.round_result_title, result.getRound1Based()));
+        name.setText(formatPlayerDisplayName(result.getPlayer()));
+        bindPlayerAvatar(content.findViewById(R.id.round_result_avatar), result.getPlayer(),
+                R.drawable.bg_view_avatar);
+        bindRoundResultOutcome(score, outcome, result.getOutcome());
+        rankBadge.setText(getString(R.string.round_result_rank_badge, result.getRank()));
+        rank.setText(getString(R.string.round_result_rank_value,
+                result.getRank(), result.getPlayerCount()));
+        bindRoundResultRankChange(rankChange, result);
+        boolean showAmount = shouldShowStandingAmountForPlayer(gameData, result.getPlayer());
+        if (showAmount) {
+            gp.setTextColor(ContextCompat.getColor(this, gamePointsColorRes(result.getGamePoints())));
+            gpChange.setText(getString(R.string.round_result_gp_change,
+                    formatSignedGamePoints(result.getGamePointsChange())));
+        } else {
+            gp.setText(R.string.game_view_amount_hidden);
+            gp.setTextColor(ContextCompat.getColor(this, R.color.view_text_muted));
+            gpChange.setVisibility(View.GONE);
+        }
+
+        java.util.List<android.animation.Animator> loops = new java.util.ArrayList<>();
+        content.setOnClickListener(view -> animateRoundResultOut(dialog, content));
+        dialog.setOnDismissListener(dismissed -> {
+            for (android.animation.Animator loop : loops) {
+                loop.cancel();
+            }
+            if (roundResultDialog == dialog) {
+                roundResultDialog = null;
+            }
+        });
+        roundResultDialog = dialog;
+        dialog.show();
+
+        float density = getResources().getDisplayMetrics().density;
+        content.setAlpha(0f);
+        content.animate().alpha(1f).setDuration(220L).start();
+        card.setAlpha(0f);
+        card.setScaleX(0.85f);
+        card.setScaleY(0.85f);
+        card.setTranslationY(48f * density);
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setInterpolator(new OvershootInterpolator(1.2f))
+                .setDuration(520L).start();
+
+        avatarGroup.setScaleX(0f);
+        avatarGroup.setScaleY(0f);
+        avatarGroup.animate().scaleX(1f).scaleY(1f)
+                .setStartDelay(220L)
+                .setInterpolator(new OvershootInterpolator(2f))
+                .setDuration(480L).start();
+        rankBadge.setScaleX(0f);
+        rankBadge.setScaleY(0f);
+        rankBadge.animate().scaleX(1f).scaleY(1f)
+                .setStartDelay(1250L)
+                .setInterpolator(new OvershootInterpolator(3f))
+                .setDuration(400L).start();
+
+        View[] staggered = {name, hero, gpTile, rankTile, tapHint};
+        long[] delays = {330L, 420L, 700L, 800L, 1100L};
+        for (int index = 0; index < staggered.length; index++) {
+            View view = staggered[index];
+            view.setAlpha(0f);
+            view.setTranslationY(16f * density);
+            view.animate().alpha(1f).translationY(0f)
+                    .setStartDelay(delays[index])
+                    .setDuration(380L)
+                    .setInterpolator(new DecelerateInterpolator())
+                    .start();
+        }
+
+        ValueAnimator scoreCounter = ValueAnimator.ofInt(0, result.getRoundScore());
+        scoreCounter.setStartDelay(450L);
+        scoreCounter.setDuration(900L);
+        scoreCounter.setInterpolator(new DecelerateInterpolator());
+        scoreCounter.addUpdateListener(animator ->
+                score.setText(String.valueOf((int) animator.getAnimatedValue())));
+        score.setText("0");
+        scoreCounter.start();
+
+        if (showAmount) {
+            ValueAnimator gpCounter = ValueAnimator.ofFloat(0f, (float) result.getGamePoints());
+            gpCounter.setStartDelay(750L);
+            gpCounter.setDuration(900L);
+            gpCounter.setInterpolator(new DecelerateInterpolator());
+            gpCounter.addUpdateListener(animator ->
+                    gp.setText(formatSignedGamePoints((float) animator.getAnimatedValue())));
+            gp.setText(formatSignedGamePoints(0));
+            gpCounter.start();
+        }
+
+        ValueAnimator glowPulse = ValueAnimator.ofFloat(0.55f, 1f);
+        glowPulse.setDuration(1800L);
+        glowPulse.setRepeatMode(ValueAnimator.REVERSE);
+        glowPulse.setRepeatCount(ValueAnimator.INFINITE);
+        glowPulse.addUpdateListener(animator -> {
+            float value = (float) animator.getAnimatedValue();
+            glow.setAlpha(value);
+            glow.setScaleX(0.9f + value * 0.15f);
+            glow.setScaleY(0.9f + value * 0.15f);
+        });
+        glowPulse.start();
+        loops.add(glowPulse);
+
+        ValueAnimator hintPulse = ValueAnimator.ofFloat(1f, 0.35f);
+        hintPulse.setStartDelay(1600L);
+        hintPulse.setDuration(1100L);
+        hintPulse.setRepeatMode(ValueAnimator.REVERSE);
+        hintPulse.setRepeatCount(ValueAnimator.INFINITE);
+        hintPulse.addUpdateListener(animator -> tapHint.setAlpha((float) animator.getAnimatedValue()));
+        hintPulse.start();
+        loops.add(hintPulse);
+    }
+
+    private void bindRoundResultOutcome(TextView score, TextView outcome,
+                                        PlayerRoundStatisticsCalculator.RoundOutcome kind) {
+        int colorRes;
+        int labelRes;
+        switch (kind) {
+            case MADE_GAME:
+                colorRes = R.color.view_mint;
+                labelRes = R.string.round_result_made_game;
+                break;
+            case PACKED:
+                colorRes = R.color.view_gold;
+                labelRes = R.string.round_result_packed;
+                break;
+            case FULL_HAND:
+                colorRes = R.color.view_coral;
+                labelRes = R.string.round_result_full_hand;
+                break;
+            default:
+                score.setTextColor(ContextCompat.getColor(this, R.color.view_text_primary));
+                outcome.setVisibility(View.GONE);
+                return;
+        }
+        int color = ContextCompat.getColor(this, colorRes);
+        score.setTextColor(color);
+        score.setShadowLayer(24f, 0f, 0f, (color & 0x00FFFFFF) | 0x80000000);
+        android.graphics.drawable.GradientDrawable pill =
+                new android.graphics.drawable.GradientDrawable();
+        pill.setCornerRadius(100f * getResources().getDisplayMetrics().density);
+        pill.setColor((color & 0x00FFFFFF) | 0x26000000);
+        pill.setStroke(Math.round(getResources().getDisplayMetrics().density),
+                (color & 0x00FFFFFF) | 0x80000000);
+        outcome.setBackground(pill);
+        outcome.setTextColor(color);
+        outcome.setText(labelRes);
+        outcome.setVisibility(View.VISIBLE);
+    }
+
+    private void bindRoundResultRankChange(TextView rankChange,
+                                           RoundResultCalculator.RoundResult result) {
+        if (result.getRound1Based() <= 1) {
+            rankChange.setVisibility(View.GONE);
+            return;
+        }
+        int movement = result.getPreviousRank() - result.getRank();
+        if (movement > 0) {
+            rankChange.setText(getString(R.string.round_result_rank_up, movement));
+            rankChange.setTextColor(ContextCompat.getColor(this, R.color.view_mint));
+        } else if (movement < 0) {
+            rankChange.setText(getString(R.string.round_result_rank_down, -movement));
+            rankChange.setTextColor(ContextCompat.getColor(this, R.color.view_coral));
+        } else {
+            rankChange.setText(R.string.round_result_rank_same);
+            rankChange.setTextColor(ContextCompat.getColor(this, R.color.view_text_secondary));
+        }
+    }
+
+    private String formatSignedGamePoints(double points) {
+        String amount = String.format(Locale.getDefault(), "%.0f", Math.abs(points));
+        if (Math.round(points) == 0) {
+            return getString(R.string.game_points_zero);
+        }
+        return points > 0
+                ? getString(R.string.format_game_points_positive, amount)
+                : getString(R.string.format_game_points_negative, amount);
+    }
+
+    private int gamePointsColorRes(double points) {
+        if (Math.round(points) > 0) {
+            return R.color.view_mint;
+        }
+        return Math.round(points) < 0 ? R.color.view_coral : R.color.view_text_secondary;
+    }
+
+    private void animateRoundResultOut(Dialog dialog, View content) {
+        content.setOnClickListener(null);
+        content.animate().cancel();
+        content.animate().alpha(0f).setDuration(220L)
+                .withEndAction(() -> {
+                    if (dialog.isShowing() && !isDestroyed()) {
+                        dialog.dismiss();
+                    }
+                })
+                .start();
+    }
+
+    private void dismissRoundResultOverlay() {
+        Dialog dialog = roundResultDialog;
+        roundResultDialog = null;
+        if (dialog != null && dialog.isShowing()) {
+            dialog.dismiss();
+        }
     }
 
     /** Cancels legacy delayed writes; durable operations are already stored in Room. */
@@ -985,6 +1242,7 @@ public class JoinGameActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        dismissRoundResultOverlay();
         if (binding != null) {
             binding.textGameEditedHeader.removeCallbacks(editedHeaderTicker);
         }

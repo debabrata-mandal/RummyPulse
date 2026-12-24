@@ -726,6 +726,21 @@
     <string name="view_header_label_balance">Net GP</string>
     <string name="view_header_label_rank">Rank</string>
     <string name="view_header_rank_value">%1$d of %2$d</string>
+    <!-- Round result overlay shown when a new round's scores are entered. -->
+    <string name="round_result_title">Round %1$d complete</string>
+    <string name="round_result_rank_badge">#%1$d</string>
+    <string name="round_result_score_label">Round score</string>
+    <string name="round_result_gp_label">Net GP</string>
+    <string name="round_result_rank_label">Standing</string>
+    <string name="round_result_rank_value">#%1$d of %2$d</string>
+    <string name="round_result_gp_change">%1$s this round</string>
+    <string name="round_result_made_game">Made game</string>
+    <string name="round_result_packed">Packed</string>
+    <string name="round_result_full_hand">Full hand</string>
+    <string name="round_result_rank_up">▲ Up %1$d</string>
+    <string name="round_result_rank_down">▼ Down %1$d</string>
+    <string name="round_result_rank_same">No change</string>
+    <string name="round_result_tap_to_close">Tap anywhere to continue</string>
     <string name="view_header_label_made">Made</string>
     <string name="view_header_label_packed">Packed</string>
     <string name="view_header_label_full_hand">Full</string>

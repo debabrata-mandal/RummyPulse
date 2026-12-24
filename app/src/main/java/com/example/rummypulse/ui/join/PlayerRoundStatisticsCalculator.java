@@ -10,6 +10,27 @@ public final class PlayerRoundStatisticsCalculator {
     private PlayerRoundStatisticsCalculator() {
     }
 
+    public enum RoundOutcome {
+        MADE_GAME,
+        PACKED,
+        FULL_HAND,
+        REGULAR
+    }
+
+    /** Classifies a single entered (non-negative) round score. */
+    public static RoundOutcome classify(int score) {
+        if (score == 0) {
+            return RoundOutcome.MADE_GAME;
+        }
+        if (score == 40) {
+            return RoundOutcome.PACKED;
+        }
+        if (score > 80) {
+            return RoundOutcome.FULL_HAND;
+        }
+        return RoundOutcome.REGULAR;
+    }
+
     public static PlayerRoundStatistics calculate(Player player) {
         return calculate(player, null);
     }
@@ -30,12 +51,18 @@ public final class PlayerRoundStatisticsCalculator {
             if (score == null || score < 0) {
                 continue;
             }
-            if (score == 0) {
-                madeGameCount++;
-            } else if (score == 40) {
-                packedCount++;
-            } else if (score > 80) {
-                fullHandCount++;
+            switch (classify(score)) {
+                case MADE_GAME:
+                    madeGameCount++;
+                    break;
+                case PACKED:
+                    packedCount++;
+                    break;
+                case FULL_HAND:
+                    fullHandCount++;
+                    break;
+                default:
+                    break;
             }
         }
 
