@@ -39,8 +39,9 @@ public class GameDefaultsLeaderboardVisibilityTest {
     }
 
     @Test
-    public void unsetFlagsFallBackToVisible() {
-        assertTrue(GameDefaults.resolvedFromFirestoreBean(null).isLeaderboardGamePointsVisible());
-        assertTrue(defaults(null, null).isLeaderboardGamePointsVisible());
+    public void unsetFlagsHideAmountsBecauseTheLeaderboardDefaultsToHidden() {
+        assertFalse(GameDefaults.resolvedFromFirestoreBean(null).isLeaderboardGamePointsVisible());
+        assertFalse(defaults(null, null).isLeaderboardGamePointsVisible());
+        assertTrue(defaults(true, null).isLeaderboardGamePointsVisible());
     }
 }

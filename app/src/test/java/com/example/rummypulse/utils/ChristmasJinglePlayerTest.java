@@ -21,13 +21,13 @@ public class ChristmasJinglePlayerTest {
 
     @Test
     public void synthRendersAudibleChorusClip() {
-        short[] pcm = JingleBellsSynth.render();
+        short[] pcm = BellMelodySynth.jingleBells();
 
         int peak = 0;
         for (short sample : pcm) {
             peak = Math.max(peak, Math.abs(sample));
         }
-        double seconds = (double) pcm.length / JingleBellsSynth.SAMPLE_RATE;
+        double seconds = (double) pcm.length / BellMelodySynth.SAMPLE_RATE;
         assertTrue("chorus should be a short clip, was " + seconds + "s", seconds > 10 && seconds < 20);
         assertEquals("output should leave headroom below full scale", 0.8, (double) peak / Short.MAX_VALUE, 0.01);
     }

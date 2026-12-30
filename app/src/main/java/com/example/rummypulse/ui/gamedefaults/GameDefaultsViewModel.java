@@ -104,6 +104,17 @@ public class GameDefaultsViewModel extends AndroidViewModel {
     }
 
     /** Admin-only: the flag is global, so it changes the dashboard for every player. */
+    public void saveShowDashboardOverview(boolean enabled, boolean isAdmin) {
+        if (!isAdmin) {
+            return;
+        }
+        repository.saveShowDashboardOverview(enabled)
+                .addOnFailureListener(e -> error.postValue(e.getMessage() != null
+                        ? e.getMessage()
+                        : "Failed to save performance overview setting"));
+    }
+
+    /** Admin-only: the flag is global, so it changes the dashboard for every player. */
     public void saveShowDashboardLeaderboard(boolean enabled, boolean isAdmin) {
         if (!isAdmin) {
             return;

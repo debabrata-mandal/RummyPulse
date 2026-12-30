@@ -89,6 +89,10 @@ public class GameDefaultsRepository {
         return cachedResolved.isShowDashboardLeaderboard();
     }
 
+    public boolean isShowDashboardOverviewEnabled() {
+        return cachedResolved.isShowDashboardOverview();
+    }
+
     public boolean isShowDashboardLeaderboardGamePointsEnabled() {
         return cachedResolved.isShowDashboardLeaderboardGamePoints();
     }
@@ -109,6 +113,11 @@ public class GameDefaultsRepository {
     /** Merge only {@code showDashboardLeaderboard} to Firestore. */
     public com.google.android.gms.tasks.Task<Void> saveShowDashboardLeaderboard(boolean enabled) {
         return mergeFlag("showDashboardLeaderboard", enabled);
+    }
+
+    /** Merge only {@code showDashboardOverview} to Firestore. */
+    public com.google.android.gms.tasks.Task<Void> saveShowDashboardOverview(boolean enabled) {
+        return mergeFlag("showDashboardOverview", enabled);
     }
 
     /** Merge only {@code showDashboardLeaderboardGamePoints} to Firestore. */
@@ -223,6 +232,9 @@ public class GameDefaultsRepository {
             }
             if (snapshot.contains("showDashboardLeaderboard")) {
                 raw.setShowDashboardLeaderboard(snapshot.getBoolean("showDashboardLeaderboard"));
+            }
+            if (snapshot.contains("showDashboardOverview")) {
+                raw.setShowDashboardOverview(snapshot.getBoolean("showDashboardOverview"));
             }
             if (snapshot.contains("showDashboardLeaderboardGamePoints")) {
                 raw.setShowDashboardLeaderboardGamePoints(

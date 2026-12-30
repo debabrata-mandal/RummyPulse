@@ -339,6 +339,12 @@ public class DashboardFragment extends Fragment implements DashboardGameAdapter.
         if (binding == null) {
             return;
         }
+        boolean showOverview = GameDefaultsRepository.getInstance(requireContext())
+                .isShowDashboardOverviewEnabled();
+        binding.groupDashboardPerformance.setVisibility(showOverview ? View.VISIBLE : View.GONE);
+        if (!showOverview) {
+            return;
+        }
         StatsPeriod period = dashboardViewModel.getSelectedPeriod().getValue();
         PlayerStats.Bucket bucket = dashboardViewModel.bucketFor(latestStats, period);
 
@@ -1148,7 +1154,8 @@ public class DashboardFragment extends Fragment implements DashboardGameAdapter.
                 if (completedGameAdapter != null) {
                     completedGameAdapter.notifyDataSetChanged();
                 }
-                // Leaderboard visibility and amount masking both come from these defaults.
+                // Overview and leaderboard visibility, plus amount masking, come from these defaults.
+                renderPerformance(false);
                 renderLeaderboard(dashboardViewModel.getLeaderboard().getValue());
             });
         }

@@ -13,12 +13,15 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import com.example.rummypulse.ui.festive.NewYearSeason;
+
 import java.util.Calendar;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Plays a looping Jingle Bells chime during the Christmas season.
+ * Plays a looping festive bell tune during the holiday season: "Jingle Bells" through
+ * Christmas and "Auld Lang Syne" during the New Year days ({@link NewYearSeason}).
  *
  * <p>Each screen passes itself as the owner. A new owner takes over the music that is
  * already playing, so moving between screens does not restart it, and {@link #stop(Object)}
@@ -40,6 +43,7 @@ public final class ChristmasJinglePlayer {
 
     @Nullable
     private static short[] loopPcm;
+    private static boolean loopIsNewYear;
     @Nullable
     private static Object owner;
     @Nullable
@@ -119,16 +123,18 @@ public final class ChristmasJinglePlayer {
         if (audioAlive) {
             return;
         }
-        if (loopPcm != null) {
+        boolean newYear = NewYearSeason.isActiveNow();
+        if (loopPcm != null && loopIsNewYear == newYear) {
             startTrack(loopPcm);
             return;
         }
         rendering = true;
         renderExecutor.execute(() -> {
-            short[] pcm = JingleBellsSynth.render();
+            short[] pcm = newYear ? BellMelodySynth.auldLangSyne() : BellMelodySynth.jingleBells();
             mainHandler().post(() -> {
                 rendering = false;
                 loopPcm = pcm;
+                loopIsNewYear = newYear;
                 if (owner != null) {
                     startTrack(pcm);
                 }
@@ -171,7 +177,7 @@ public final class ChristmasJinglePlayer {
                             .build())
                     .setAudioFormat(new AudioFormat.Builder()
                             .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(JingleBellsSynth.SAMPLE_RATE)
+                            .setSampleRate(BellMelodySynth.SAMPLE_RATE)
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
                             .build())
                     .setTransferMode(AudioTrack.MODE_STATIC)

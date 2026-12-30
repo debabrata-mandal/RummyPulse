@@ -56,46 +56,64 @@
         android:strokeLineJoin="round"
         android:pathData="M22,56 L38,56 L42,50 L47,64 L53,40 L59,68 L63,56 L86,56" />
 
-    <!-- Christmas: snowflakes above the fan -->
+    <!-- New Year: firework bursts above the fan (gold, mint) with smaller coral and violet ones -->
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#E6FFFFFF"
-        android:strokeWidth="0.9"
+        android:strokeColor="#FFFFD600"
+        android:strokeWidth="1.1"
         android:strokeLineCap="round"
-        android:pathData="M34.8,28 L39.2,28 M35.9,26.1 L38.1,29.9 M35.9,29.9 L38.1,26.1
-            M68.8,27.5 L73.2,27.5 M69.9,25.6 L72.1,29.4 M69.9,29.4 L72.1,25.6" />
-
+        android:pathData="M38.6,32 L41.2,32 M38.13,33.13 L39.97,34.97 M37,33.6 L37,36.2 M35.87,33.13 L34.03,34.97 M35.4,32 L32.8,32 M35.87,30.87 L34.03,29.03 M37,30.4 L37,27.8 M38.13,30.87 L39.97,29.03" />
     <path
-        android:fillColor="#CCFFFFFF"
-        android:pathData="M44.1,24.5 A0.9,0.9 0 1 0 45.9,24.5 A0.9,0.9 0 1 0 44.1,24.5 Z
-            M63.1,24 A0.9,0.9 0 1 0 64.9,24 A0.9,0.9 0 1 0 63.1,24 Z
-            M28.2,33.5 A0.8,0.8 0 1 0 29.8,33.5 A0.8,0.8 0 1 0 28.2,33.5 Z
-            M78.2,34 A0.8,0.8 0 1 0 79.8,34 A0.8,0.8 0 1 0 78.2,34 Z" />
-
-    <!-- Christmas: snow drift across the base of the fan -->
-    <path
-        android:fillColor="#FFF3F5FF"
-        android:pathData="M27,80 Q33,73 41,75.5 Q48,71.5 55,74.5 Q62,71 69,75 Q76,73 81,80 L82,94 L26,94 Z" />
+        android:fillColor="#FFFFD600"
+        android:pathData="M41.75,32 A0.55,0.55 0 1 0 42.85,32 A0.55,0.55 0 1 0 41.75,32 Z M40.2,35.75 A0.55,0.55 0 1 0 41.3,35.75 A0.55,0.55 0 1 0 40.2,35.75 Z M36.45,37.3 A0.55,0.55 0 1 0 37.55,37.3 A0.55,0.55 0 1 0 36.45,37.3 Z M32.7,35.75 A0.55,0.55 0 1 0 33.8,35.75 A0.55,0.55 0 1 0 32.7,35.75 Z M31.15,32 A0.55,0.55 0 1 0 32.25,32 A0.55,0.55 0 1 0 31.15,32 Z M32.7,28.25 A0.55,0.55 0 1 0 33.8,28.25 A0.55,0.55 0 1 0 32.7,28.25 Z M36.45,26.7 A0.55,0.55 0 1 0 37.55,26.7 A0.55,0.55 0 1 0 36.45,26.7 Z M40.2,28.25 A0.55,0.55 0 1 0 41.3,28.25 A0.55,0.55 0 1 0 40.2,28.25 Z" />
 
     <path
         android:fillColor="#00000000"
-        android:strokeColor="#FFC9CCEA"
+        android:strokeColor="#FF00E676"
+        android:strokeWidth="1"
+        android:strokeLineCap="round"
+        android:pathData="M73.29,30.54 L75.33,31.38 M72.54,31.29 L73.38,33.33 M71.46,31.29 L70.62,33.33 M70.71,30.54 L68.67,31.38 M70.71,29.46 L68.67,28.62 M71.46,28.71 L70.62,26.67 M72.54,28.71 L73.38,26.67 M73.29,29.46 L75.33,28.62" />
+    <path
+        android:fillColor="#FF00E676"
+        android:pathData="M75.75,31.76 A0.5,0.5 0 1 0 76.75,31.76 A0.5,0.5 0 1 0 75.75,31.76 Z M73.26,34.25 A0.5,0.5 0 1 0 74.26,34.25 A0.5,0.5 0 1 0 73.26,34.25 Z M69.74,34.25 A0.5,0.5 0 1 0 70.74,34.25 A0.5,0.5 0 1 0 69.74,34.25 Z M67.25,31.76 A0.5,0.5 0 1 0 68.25,31.76 A0.5,0.5 0 1 0 67.25,31.76 Z M67.25,28.24 A0.5,0.5 0 1 0 68.25,28.24 A0.5,0.5 0 1 0 67.25,28.24 Z M69.74,25.75 A0.5,0.5 0 1 0 70.74,25.75 A0.5,0.5 0 1 0 69.74,25.75 Z M73.26,25.75 A0.5,0.5 0 1 0 74.26,25.75 A0.5,0.5 0 1 0 73.26,25.75 Z M75.75,28.24 A0.5,0.5 0 1 0 76.75,28.24 A0.5,0.5 0 1 0 75.75,28.24 Z" />
+
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFF4D6D"
         android:strokeWidth="0.8"
         android:strokeLineCap="round"
-        android:pathData="M36,79 Q42,77.5 47,79 M58,78.5 Q64,77 70,78.8" />
+        android:pathData="M29.87,46.5 L31.08,47.2 M29,47 L29,48.4 M28.13,46.5 L26.92,47.2 M28.13,45.5 L26.92,44.8 M29,45 L29,43.6 M29.87,45.5 L31.08,44.8" />
+    <path
+        android:fillColor="#FFFF4D6D"
+        android:pathData="M31.28,47.55 A0.4,0.4 0 1 0 32.08,47.55 A0.4,0.4 0 1 0 31.28,47.55 Z M28.6,49.1 A0.4,0.4 0 1 0 29.4,49.1 A0.4,0.4 0 1 0 28.6,49.1 Z M25.92,47.55 A0.4,0.4 0 1 0 26.72,47.55 A0.4,0.4 0 1 0 25.92,47.55 Z M25.92,44.45 A0.4,0.4 0 1 0 26.72,44.45 A0.4,0.4 0 1 0 25.92,44.45 Z M28.6,42.9 A0.4,0.4 0 1 0 29.4,42.9 A0.4,0.4 0 1 0 28.6,42.9 Z M31.28,44.45 A0.4,0.4 0 1 0 32.08,44.45 A0.4,0.4 0 1 0 31.28,44.45 Z" />
 
-    <!-- Christmas: Santa hat perched on the pulse peak -->
-    <group
-        android:translateX="53"
-        android:translateY="38.5"
-        android:rotation="-8">
-        <path
-            android:fillColor="#FFE53935"
-            android:pathData="M-5,-1 Q-4,-9 1.5,-9.5 Q7,-10 10.5,-5 L8,-4 Q5.5,-6.5 5,-1 Z" />
-        <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M-4,-2 L4,-2 A2,2 0 0 1 6,0 A2,2 0 0 1 4,2 L-4,2 A2,2 0 0 1 -6,0 A2,2 0 0 1 -4,-2 Z
-                M7.8,-4.5 A2.2,2.2 0 1 0 12.2,-4.5 A2.2,2.2 0 1 0 7.8,-4.5 Z" />
-    </group>
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFD4B8FF"
+        android:strokeWidth="0.8"
+        android:strokeLineCap="round"
+        android:pathData="M82,45 L83.4,45 M81.5,45.87 L82.2,47.08 M80.5,45.87 L79.8,47.08 M80,45 L78.6,45 M80.5,44.13 L79.8,42.92 M81.5,44.13 L82.2,42.92" />
+    <path
+        android:fillColor="#FFD4B8FF"
+        android:pathData="M83.7,45 A0.4,0.4 0 1 0 84.5,45 A0.4,0.4 0 1 0 83.7,45 Z M82.15,47.68 A0.4,0.4 0 1 0 82.95,47.68 A0.4,0.4 0 1 0 82.15,47.68 Z M79.05,47.68 A0.4,0.4 0 1 0 79.85,47.68 A0.4,0.4 0 1 0 79.05,47.68 Z M77.5,45 A0.4,0.4 0 1 0 78.3,45 A0.4,0.4 0 1 0 77.5,45 Z M79.05,42.32 A0.4,0.4 0 1 0 79.85,42.32 A0.4,0.4 0 1 0 79.05,42.32 Z M82.15,42.32 A0.4,0.4 0 1 0 82.95,42.32 A0.4,0.4 0 1 0 82.15,42.32 Z" />
 
+    <!-- New Year: gold sparkle on the pulse peak and twinkles around the fan -->
+    <path
+        android:fillColor="#FFFFD600"
+        android:pathData="M53,33 L54.3,38.7 L60,40 L54.3,41.3 L53,47 L51.7,41.3 L46,40 L51.7,38.7 Z" />
+    <path
+        android:fillColor="#E6FFFFFF"
+        android:pathData="M53,36.6 L53.5,39.5 L56.4,40 L53.5,40.5 L53,43.4 L52.5,40.5 L49.6,40 L52.5,39.5 Z
+            M47,25 L47.5,26.5 L49,27 L47.5,27.5 L47,29 L46.5,27.5 L45,27 L46.5,26.5 Z
+            M62,23.5 L62.4,24.6 L63.5,25 L62.4,25.4 L62,26.5 L61.6,25.4 L60.5,25 L61.6,24.6 Z" />
+    <path
+        android:fillColor="#FFFFD600"
+        android:pathData="M30.2,64 A0.9,0.9 0 1 0 32,64 A0.9,0.9 0 1 0 30.2,64 Z
+            M76.6,66 A0.8,0.8 0 1 0 78.2,66 A0.8,0.8 0 1 0 76.6,66 Z" />
+    <path
+        android:fillColor="#FF00E676"
+        android:pathData="M34,72.5 L35.6,71.4 L36.4,72.6 L34.8,73.7 Z M72.5,72 L74.3,72.6 L73.9,74 L72.1,73.4 Z" />
+    <path
+        android:fillColor="#FFFF4D6D"
+        android:pathData="M79.4,59.6 L80.9,60.4 L80.2,61.7 L78.7,60.9 Z M26.6,58.4 L28.1,57.8 L28.6,59.2 L27.1,59.8 Z" />
 </vector>

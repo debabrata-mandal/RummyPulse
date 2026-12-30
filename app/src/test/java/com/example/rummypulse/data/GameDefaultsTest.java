@@ -84,6 +84,21 @@ public class GameDefaultsTest {
 
         assertFalse(resolved.isShowLiveGamePoints());
         assertFalse(resolved.isShowDashboardApprovalCounts());
+    }
+
+    @Test
+    public void dashboardOverviewAndLeaderboardAreHiddenUntilEnabled() {
+        assertFalse(resolve(null).isShowDashboardOverview());
+        assertFalse(resolve(null).isShowDashboardLeaderboard());
+        assertFalse(resolve(new GameDefaults()).isShowDashboardOverview());
+        assertFalse(resolve(new GameDefaults()).isShowDashboardLeaderboard());
+
+        GameDefaults raw = new GameDefaults();
+        raw.setShowDashboardOverview(true);
+        raw.setShowDashboardLeaderboard(true);
+        GameDefaults resolved = resolve(raw);
+
+        assertTrue(resolved.isShowDashboardOverview());
         assertTrue(resolved.isShowDashboardLeaderboard());
     }
 

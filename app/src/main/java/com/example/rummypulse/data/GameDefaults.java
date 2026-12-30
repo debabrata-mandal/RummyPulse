@@ -13,7 +13,8 @@ public class GameDefaults {
     public static final long FALLBACK_MID_GAME_INCREMENT = 2L;
     public static final boolean FALLBACK_SHOW_LIVE_GAME_POINTS = true;
     public static final boolean FALLBACK_SHOW_DASHBOARD_APPROVAL_COUNTS = true;
-    public static final boolean FALLBACK_SHOW_DASHBOARD_LEADERBOARD = true;
+    public static final boolean FALLBACK_SHOW_DASHBOARD_LEADERBOARD = false;
+    public static final boolean FALLBACK_SHOW_DASHBOARD_OVERVIEW = false;
     public static final boolean FALLBACK_SHOW_DASHBOARD_LEADERBOARD_GAME_POINTS = true;
 
     private Integer schemaVersion;
@@ -23,6 +24,7 @@ public class GameDefaults {
     private Boolean showLiveGamePoints;
     private Boolean showDashboardApprovalCounts;
     private Boolean showDashboardLeaderboard;
+    private Boolean showDashboardOverview;
     private Boolean showDashboardLeaderboardGamePoints;
     private Timestamp updatedAt;
     private String updatedByUserId;
@@ -85,11 +87,20 @@ public class GameDefaults {
 
     /** When true, the dashboard shows the top/bottom performer leaderboard. */
     public boolean isShowDashboardLeaderboard() {
-        return showDashboardLeaderboard == null || showDashboardLeaderboard;
+        return showDashboardLeaderboard != null ? showDashboardLeaderboard : FALLBACK_SHOW_DASHBOARD_LEADERBOARD;
     }
 
     public void setShowDashboardLeaderboard(Boolean showDashboardLeaderboard) {
         this.showDashboardLeaderboard = showDashboardLeaderboard;
+    }
+
+    /** When true, the dashboard shows the performance overview (period tabs, Game Points, games, wins, win rate). */
+    public boolean isShowDashboardOverview() {
+        return showDashboardOverview != null ? showDashboardOverview : FALLBACK_SHOW_DASHBOARD_OVERVIEW;
+    }
+
+    public void setShowDashboardOverview(Boolean showDashboardOverview) {
+        this.showDashboardOverview = showDashboardOverview;
     }
 
     /**
@@ -152,6 +163,7 @@ public class GameDefaults {
             g.setShowLiveGamePoints(FALLBACK_SHOW_LIVE_GAME_POINTS);
             g.setShowDashboardApprovalCounts(FALLBACK_SHOW_DASHBOARD_APPROVAL_COUNTS);
             g.setShowDashboardLeaderboard(FALLBACK_SHOW_DASHBOARD_LEADERBOARD);
+            g.setShowDashboardOverview(FALLBACK_SHOW_DASHBOARD_OVERVIEW);
             g.setShowDashboardLeaderboardGamePoints(FALLBACK_SHOW_DASHBOARD_LEADERBOARD_GAME_POINTS);
             return g;
         }
@@ -172,6 +184,9 @@ public class GameDefaults {
         g.setShowDashboardLeaderboard(fromDb.showDashboardLeaderboard != null
                 ? fromDb.showDashboardLeaderboard
                 : FALLBACK_SHOW_DASHBOARD_LEADERBOARD);
+        g.setShowDashboardOverview(fromDb.showDashboardOverview != null
+                ? fromDb.showDashboardOverview
+                : FALLBACK_SHOW_DASHBOARD_OVERVIEW);
         g.setShowDashboardLeaderboardGamePoints(fromDb.showDashboardLeaderboardGamePoints != null
                 ? fromDb.showDashboardLeaderboardGamePoints
                 : FALLBACK_SHOW_DASHBOARD_LEADERBOARD_GAME_POINTS);

@@ -17,16 +17,16 @@ public class ChristmasSeasonTest {
     }
 
     @Test
-    public void activeFromFirstOfDecemberThroughSixthOfJanuary() {
+    public void activeFromFirstToTwentyNinthOfDecember() {
         assertTrue(ChristmasSeason.isActive(date(2026, Calendar.DECEMBER, 1)));
-        assertTrue(ChristmasSeason.isActive(date(2026, Calendar.DECEMBER, 31)));
-        assertTrue(ChristmasSeason.isActive(date(2027, Calendar.JANUARY, 6)));
+        assertTrue(ChristmasSeason.isActive(date(2026, Calendar.DECEMBER, 29)));
     }
 
     @Test
-    public void inactiveOutsideTheSeason() {
+    public void inactiveOutsideTheSeasonAndOnceNewYearStarts() {
         assertFalse(ChristmasSeason.isActive(date(2026, Calendar.NOVEMBER, 30)));
-        assertFalse(ChristmasSeason.isActive(date(2027, Calendar.JANUARY, 7)));
+        assertFalse(ChristmasSeason.isActive(date(2026, Calendar.DECEMBER, 30)));
+        assertFalse(ChristmasSeason.isActive(date(2027, Calendar.JANUARY, 1)));
         assertFalse(ChristmasSeason.isActive(date(2027, Calendar.JULY, 15)));
     }
 }

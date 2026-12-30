@@ -164,7 +164,6 @@ public class JoinGameActivity extends AppCompatActivity {
     private static final int MAX_ROUND_SCORE = 999;
     private static final String ROUND_DRAFT_PREFERENCES = "round_score_drafts";
     private static final String PENDING_ROUND_PREFERENCES = "pending_round_scores";
-    private static final long ROUND_COMPLETE_JINGLE_MS = 20_000L;
     /** Completed-round count from the last observed game state; -1 until the first load. */
     private int lastObservedCompletedRound = -1;
     @Nullable
@@ -969,6 +968,12 @@ public class JoinGameActivity extends AppCompatActivity {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        ChristmasJinglePlayer.playContinuously(this, this);
+    }
+
+    @Override
     protected void onStop() {
         super.onStop();
         ChristmasJinglePlayer.stop(this);
@@ -982,7 +987,8 @@ public class JoinGameActivity extends AppCompatActivity {
         }
         int completedRounds = findLastCompletedRound(gameData);
         if (lastObservedCompletedRound >= 0 && completedRounds > lastObservedCompletedRound) {
-            ChristmasJinglePlayer.playFor(this, this, ROUND_COMPLETE_JINGLE_MS);
+            // Music already loops while this screen is open; this restarts it if it could not start then.
+            ChristmasJinglePlayer.playContinuously(this, this);
             showRoundResultOverlay(gameData, completedRounds);
         }
         lastObservedCompletedRound = completedRounds;

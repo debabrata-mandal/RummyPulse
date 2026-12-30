@@ -63,6 +63,13 @@ public class GameDefaultsFragment extends Fragment {
             viewModel.saveShowDashboardApprovalCounts(isChecked);
         });
 
+        binding.switchShowDashboardOverview.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (suppressSwitchCallback || !isAdmin) {
+                return;
+            }
+            viewModel.saveShowDashboardOverview(isChecked, true);
+        });
+
         binding.switchShowDashboardLeaderboard.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (suppressSwitchCallback || !isAdmin) {
                 return;
@@ -170,6 +177,13 @@ public class GameDefaultsFragment extends Fragment {
      * depends on the leaderboard being visible at all.
      */
     private void applyLeaderboardFieldStates() {
+        binding.switchShowDashboardOverview.setEnabled(isAdmin);
+        styleSettingIcon(binding.iconDashboardOverview, isAdmin);
+        binding.switchShowDashboardOverview.setContentDescription(isAdmin
+                ? null
+                : getString(R.string.cd_game_defaults_dashboard_overview_locked));
+        binding.textDashboardOverviewHelper.setVisibility(isAdmin ? View.GONE : View.VISIBLE);
+
         binding.switchShowDashboardLeaderboard.setEnabled(isAdmin);
         boolean leaderboardOn = binding.switchShowDashboardLeaderboard.isChecked();
         binding.switchShowDashboardLeaderboardGamePoints.setEnabled(isAdmin && leaderboardOn);
@@ -216,6 +230,7 @@ public class GameDefaultsFragment extends Fragment {
         suppressSwitchCallback = true;
         binding.switchShowLiveGamePoints.setChecked(g.isShowLiveGamePoints());
         binding.switchShowDashboardApprovalCounts.setChecked(g.isShowDashboardApprovalCounts());
+        binding.switchShowDashboardOverview.setChecked(g.isShowDashboardOverview());
         binding.switchShowDashboardLeaderboard.setChecked(g.isShowDashboardLeaderboard());
         binding.switchShowDashboardLeaderboardGamePoints.setChecked(g.isShowDashboardLeaderboardGamePoints());
         suppressSwitchCallback = false;

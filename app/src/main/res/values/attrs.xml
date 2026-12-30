@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="NewYearOverlayView">
+        <!-- Whether this screen may play the full-screen year opening (once per app run). Defaults to true. -->
+        <attr name="showOpening" format="boolean" />
+        <!-- Whether to draw the "Happy New Year" banner at the bottom of the screen. Defaults to true. -->
+        <attr name="showBanner" format="boolean" />
+    </declare-styleable>
+</resources>

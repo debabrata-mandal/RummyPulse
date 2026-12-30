@@ -359,6 +359,9 @@
     <string name="game_defaults_display_intermediate_admin_only_helper">Admins only.</string>
     <string name="cd_game_defaults_display_intermediate_locked">Show live Game Points locked. Admins only.</string>
     <string name="game_defaults_show_dashboard_approval_counts_title">Show dashboard request counts</string>
+    <string name="game_defaults_show_dashboard_overview_title">Show dashboard performance overview</string>
+    <string name="game_defaults_dashboard_overview_admin_only_helper">Admins only.</string>
+    <string name="cd_game_defaults_dashboard_overview_locked">Performance overview setting locked. Admins only.</string>
     <string name="game_defaults_show_dashboard_leaderboard_title">Show dashboard leaderboard</string>
     <string name="game_defaults_show_dashboard_leaderboard_game_points_title">Show leaderboard Game Points</string>
     <string name="game_defaults_leaderboard_admin_only_helper">Admins only.</string>
@@ -896,4 +899,10 @@
     <string name="sign_out_pending_message">Some game changes have not reached the cloud yet. Signing out discards them. Reopen the game and wait for it to finish syncing if you want to keep them.</string>
     <string name="sign_out_pending_stay">Stay signed in</string>
     <string name="sign_out_pending_confirm">Sign out anyway</string>
+
+    <!-- New Year overlay -->
+    <string name="new_year_banner_greeting">Happy New Year</string>
+    <string name="new_year_farewell">Goodbye</string>
+    <string name="festive_cartoon_bubble">Happy %1$d!</string>
+    <string name="festive_flip_show_card">Festive animation. Tap to show the card for a few seconds.</string>
 </resources>
